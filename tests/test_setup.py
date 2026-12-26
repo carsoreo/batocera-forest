@@ -488,7 +488,7 @@ class Owner(Case):
         import contextlib, io
 
         old = dict(os.environ)
-        os.environ.update({k: self.box.env[k] for k in ("ON", "PATH", "BREAK")})
+        os.environ.update({k: self.box.env[k] for k in ("ON", "PATH", "BREAK", "TMPDIR")})
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 what(i.Here(self.box.root), *args)
@@ -1051,7 +1051,7 @@ class Update(Case):
         b = self.box
         box = i.Here(b.root)
         old = dict(os.environ)
-        os.environ.update({k: b.env[k] for k in ("ON", "PATH", "BREAK")})
+        os.environ.update({k: b.env[k] for k in ("ON", "PATH", "BREAK", "TMPDIR")})
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
         import contextlib, io
 

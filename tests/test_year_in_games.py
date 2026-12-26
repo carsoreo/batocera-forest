@@ -1975,6 +1975,19 @@ class Pages(Box):
         s = show.Show(found, *size)
         return s, {type(p).__name__: p for p in s.pages}
 
+    def looks(self, s, n, t):
+        """a page as a picture, to compare it with another one. picture() paints on memory as it finds it, and at the edge
+        some versions of Qt leave a 255th of what was there before"""
+        from PyQt5 import QtGui
+
+        im = QtGui.QImage(s.w, s.h, QtGui.QImage.Format_RGB32)
+        im.fill(0)
+        p = QtGui.QPainter(im)
+        s.stage(p)
+        s.page(p, s.pages[n], t)
+        p.end()
+        return im
+
     def test_what_there_is_not_enough_for_is_not_there(self):
         names = lambda y: list(self.each(y)[1])
         few, much, long = screens.years(self.d)
@@ -2075,12 +2088,10 @@ class Pages(Box):
                 near = [p for p in s.pages if type(p).__name__ == "Close"]
                 self.assertEqual([sum(r.sort == "own" for r in p.rows) for p in near][:1], [more], name)
                 at = s.pages.index(near[0])
-                s.picture(at, 2)
-                a, b = s.picture(at, 8).toImage(), show.Show(few, 640, 360)
+                self.looks(s, at, 2)
+                a, b = self.looks(s, at, 8), show.Show(few, 640, 360)
                 if name in ("g_none", "g_draw"):
-                    self.assertEqual(
-                        a, b.picture([type(p).__name__ for p in b.pages].index("Close"), 8).toImage(), name
-                    )
+                    self.assertEqual(a, self.looks(b, [type(p).__name__ for p in b.pages].index("Close"), 8), name)
         y = few._replace(extras={name: 1 for name in facts.extras() if name[:2] != "g_"})
         self.assertEqual(len(y.extras), 16)
         with contextlib.redirect_stderr(io.StringIO()) as err:
@@ -2090,9 +2101,9 @@ class Pages(Box):
             self.assertEqual(names.count("P"), 1, "the one that breaks in the middle is found out only there")
             at = names.index("P")
             self.assertIn("Scores", names)
-            before = s.picture(at, 2).toImage()
+            before = self.looks(s, at, 2)
             for t in (3.07, 4):
-                self.assertEqual(s.picture(at, t).toImage(), before)
+                self.assertEqual(self.looks(s, at, t), before)
         self.assertEqual(err.getvalue().count("extras: late"), 1)
 
     def test_the_example_in_the_docs(self):

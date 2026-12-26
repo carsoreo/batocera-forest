@@ -138,8 +138,11 @@ class Folder:
         self.sleeper = folder + "/sleeper.py"
         put(self.sleeper, "import time; time.sleep(120)\n")
         put(folder + "/sleeper2.py", "import time; time.sleep(120)\n")
+        # where the services write their log. On the box that is /var/run, which only root may do
+        os.makedirs(folder + "/log", exist_ok=True)
         self.env = {
             **os.environ,
+            "TMPDIR": folder + "/log",
             "ON": self.on,
             "PATH": "%s:%s" % (self.tools, os.environ["PATH"]),
             "PYTHONPATH": self.stubs,

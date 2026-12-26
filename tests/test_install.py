@@ -395,6 +395,8 @@ class Install(unittest.TestCase):
 
 @unittest.skipUnless(os.name == "posix", "needs a POSIX shell")
 class Services(unittest.TestCase):
+    """TMPDIR: where the scripts write their log. On the box that is /var/run, which only root may do"""
+
     def test_start_status_stop(self):
         for script, word in (("quick-panel/service.sh", "QUICK_PANEL"), ("song-card/service.sh", "SONG_CARD")):
             with self.subTest(script), tempfile.TemporaryDirectory() as d:
@@ -402,7 +404,7 @@ class Services(unittest.TestCase):
                     f.write("import time\nopen(%r, 'a').write('x'); time.sleep(30)" % (d + "/log"))
                 do = lambda what: subprocess.run(
                     ["bash", os.path.join(TOP, script), what],
-                    env={**os.environ, word: d + "/p.py"},
+                    env={**os.environ, word: d + "/p.py", "TMPDIR": d},
                     capture_output=True,
                     text=True,
                     timeout=5,
@@ -454,7 +456,7 @@ class Services(unittest.TestCase):
             self.assertEqual(
                 subprocess.run(
                     ["bash", "-c", "%s stop; %s start; echo alive" % (script, script)],
-                    env={**os.environ, "SONG_CARD": d + "/none.py"},
+                    env={**os.environ, "SONG_CARD": d + "/none.py", "TMPDIR": d},
                     capture_output=True,
                     text=True,
                     timeout=5,
@@ -470,7 +472,9 @@ class Services(unittest.TestCase):
             shutil.copy(TOP + "/song-card/service.sh", script)
             with open(d + "/p.py", "w") as f:
                 f.write("raise SystemExit(3)")
-            subprocess.run(["bash", script, "start"], env={**os.environ, "SONG_CARD": d + "/p.py"}, timeout=5)
+            subprocess.run(
+                ["bash", script, "start"], env={**os.environ, "SONG_CARD": d + "/p.py", "TMPDIR": d}, timeout=5
+            )
             time.sleep(0.6)
             self.assertEqual(subprocess.run(["pgrep", "-f", script + " start"], capture_output=True).stdout, b"")
 
