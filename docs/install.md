@@ -40,6 +40,8 @@ The list has ticks at what works on every box: `quick-panel`, `sleep-timer`, `co
 `collections`, `menu-theme`, `song-card`, `game-saver` and `year-in-games` close the games menu for some seconds. When you type in the box's own terminal, that happens
 once you have closed the terminal and the file manager. They change a setting of the menu, which comes back with `forest remove`.
 
+In the menu's own settings, such as Theme Configuration, leave with B: START drops the choice.
+
 ## The command `forest`
 
 | | |
@@ -51,7 +53,7 @@ once you have closed the terminal and the file manager. They change a setting of
 | `forest color blue`, `forest set` | [Your color](features.md#your-colour) and [your settings](features.md#settings) |
 | `forest back` | Undoes the last install, update or removal, once. Not after everything was removed |
 
-From a PC in one line it needs its whole path: `ssh root@batocera /userdata/system/bin/forest`.
+From a PC in one line it needs its whole path: `ssh root@batocera /userdata/system/bin/forest`. Nobody can answer a question there, so to take everything off: `ssh root@batocera /userdata/system/bin/forest remove --yes`.
 
 ## What you can count on
 

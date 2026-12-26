@@ -314,8 +314,10 @@ class Show:
 
     def page(self, p, page, t):
         """on its own ground: at the edge of the screen half a point can be left, and what was there before would be
-        seen in it"""
+        seen in it. With soft edges Qt fills even a larger area not quite, in the last column of some sizes"""
+        p.setRenderHint(p.Antialiasing, False)
         p.fillRect(self.area.adjusted(-2, -2, 2, 2), self.kit.C(page.ground))
+        p.setRenderHint(p.Antialiasing, True)
         p.save()
         page.draw(p, t)
         p.restore()

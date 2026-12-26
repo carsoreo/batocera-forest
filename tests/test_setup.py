@@ -158,11 +158,12 @@ class Whole(Case):
         self.ok()
         self.assertIn("close this window and the file manager", b.out)
         self.assertNotIn("Surprise Me", b.read(settings))
-        self.assertIn("Not done yet: collections", self.forest())
+        self.assertIn("Then this is done by itself: collections\n", self.forest())
+        self.assertNotIn("Not done", b.out, "nothing has gone wrong")
         x.kill()
         x.wait()
         until(lambda: b.there(settings) and "Surprise Me" in b.read(settings))
-        until(lambda: "Not done" not in self.forest())
+        until(lambda: not re.search("Not done|by itself", self.forest()))
         x = files()
         self.forest("remove", "controls-card", "--yes")
         self.ok()
@@ -214,17 +215,24 @@ class Whole(Case):
         self.ok()
         self.forest("back", "--yes")
         self.ok()
+        self.assertIn("Then this is done by itself: collections\n", self.forest())
+        # the one that waits is gone, after a restart for instance: then it does not come by itself
+        subprocess.run(["pkill", "-9", "-f", b.root + SETUP + "/.*manage.py after"])
+        until(gone)
         self.assertIn("Not done yet: collections", self.forest())
+        self.forest("add", "chd")
+        self.ok()
         close(x)
         self.assertIn("Surprise Me", b.read(settings))
         self.assertNotIn("Not done", self.forest())
         x = files()
         self.forest("remove", "collections", "--yes")
         self.ok()
-        self.assertIn("Waiting until", self.forest())
+        self.assertIn("forest remove collections", self.forest())
         self.forest("add", "song-card")
         self.ok()
-        self.assertNotIn("Waiting until", self.forest())
+        self.assertNotIn("forest remove", self.forest())
+        self.assertIn("Then this is done by itself: song-card\n", b.out)
         close(x)
         self.assertRegex(self.forest(), r"collections +on")
         self.assertRegex(self.forest(), r"song-card +on")
@@ -236,10 +244,89 @@ class Whole(Case):
             self.assertEqual("display_titles" in b.read(settings), there, words)
         x = files()
         self.forest("remove", "--yes")
-        self.assertIn("Waiting until", self.forest())
+        self.assertIn("Then this is done by itself:  forest remove\n", self.forest())
         close(x)
         self.assertFalse(b.there(SETUP))
         self.assertNotIn("Surprise Me", b.read(settings))
+
+    def test_a_removal_that_nobody_waits_for(self):
+        """typed in the menu's own terminal, and then the box was switched off: it is not carried out with something else,
+        weeks later"""
+        b = self.box
+        b.put("/filemanagerlauncher", "sleep 60; :")
+        self.line("--features", "song-card,sleep-timer")
+        self.ok()
+        waits = lambda: (
+            subprocess.run(["pgrep", "-f", b.root + SETUP + "/.*manage.py after"], stdout=-3).returncode == 0
+        )
+
+        def until(what):
+            end = time.time() + 20
+            while not what() and time.time() < end:
+                time.sleep(0.1)
+            self.assertTrue(what())
+
+        for words in (
+            ("off", "song-card"),
+            ("set", "clock", "24"),
+            ("colour", "blue"),
+            ("add", "chd"),
+            ("back", "--yes"),
+        ):
+            with self.subTest(words):
+                x = subprocess.Popen(["bash", b.root + "/filemanagerlauncher"], start_new_session=True)
+                self.addCleanup(x.wait)
+                self.addCleanup(x.kill)
+                self.forest("remove", "--yes")
+                self.assertIn("forest remove", self.forest())
+                self.assertTrue(waits())
+                subprocess.run(["pkill", "-9", "-f", b.root + SETUP + "/.*manage.py after"])
+                until(lambda: not waits())
+                self.assertIn("Not done:  forest remove\n", self.forest())
+                self.forest(*words)
+                self.ok()
+                x.kill()
+                x.wait()
+                until(lambda: not waits())
+                self.assertTrue(b.there(SETUP))
+                self.assertNotIn("forest remove", self.forest())
+
+    def test_a_removal_that_waits_and_a_newer_word(self):
+        """ "forest back" takes its place too; what is refused does not"""
+        b = self.box
+        b.put("/filemanagerlauncher", "sleep 60; :")
+        self.line("--features", "song-card,sleep-timer")
+        self.forest("add", "chd")
+        self.ok()
+        x = subprocess.Popen(["bash", b.root + "/filemanagerlauncher"], start_new_session=True)
+        self.addCleanup(x.wait)
+        self.addCleanup(x.kill)
+        self.forest("remove", "--yes")
+        for words in (("set", "clock", "99"), ("colour", "nonsense"), ("off", "chd"), ("remove", "pads", "--yes")):
+            self.forest(*words)
+            self.assertNotEqual(b.code, 0, words)
+            self.assertIn("forest remove", self.forest(), words)
+        self.forest("back", "--yes")
+        self.ok()
+        self.assertNotIn("forest remove", self.forest())
+        x.kill()
+        x.wait()
+        time.sleep(3)
+        self.assertTrue(b.there(SETUP))
+        self.assertRegex(self.forest(), r"Not installed: (.|\n)*chd")
+
+    def test_a_removal_that_cannot_begin(self):
+        """the menu's file cannot be read: nothing was changed, and that is true of an edited theme file as well"""
+        b = self.box
+        b.theme()
+        self.line("--features", "menu-theme,collections")
+        self.ok()
+        b.put(i.THEME + "/snes/theme.xml", "by hand")
+        b.put(SYS + "/configs/emulationstation/es_settings.cfg", '<?xml version="1.0"?>\n<config>\n\t<bool name=\n')
+        self.forest("remove", "--yes")
+        self.no("It did not work", "Everything is as it was before")
+        self.assertEqual(b.read(i.THEME + "/snes/theme.xml"), "by hand")
+        self.assertFalse(b.there(YOURS + "/themes"))
 
     def test_another_theme_is_shown(self):
         """the theme is changed, but nobody sees it until it is chosen: that is said, and no more once it is"""
@@ -1078,6 +1165,19 @@ class Update(Case):
 
 @unittest.skipUnless(READY, "needs a POSIX shell")
 class Parts(unittest.TestCase):
+    def test_what_closes_the_menu(self):
+        """the theme's program of 0.6.0 cannot work while others hold the menu closed: it runs by itself, as it did"""
+        import manage
+
+        off = ("menu-theme", *manage.THEME_OFF)
+        self.assertEqual(manage.END[-1], off)
+        with open(TOP + "/menu-theme/setup_es.py", "rb") as f:
+            now = f.read()
+        for text, groups in ((now, 1), (now.replace(b"\ndef job(", b"\ndef main_("), 2), (None, 2)):
+            with unittest.mock.patch.object(manage, "read", lambda path, text=text: text):
+                self.assertEqual(len(manage.at_once([manage.END[-3], manage.END[-2], off])), groups)
+        self.assertFalse(manage.closes(("menu-theme", manage.THEME_OFF[0], "on")))
+
     def test_every_feature_has_its_words(self):
         import manage
 

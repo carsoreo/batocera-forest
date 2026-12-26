@@ -5,6 +5,7 @@
 
 Such a program has job(word), which gives a Job."""
 
+import contextlib
 import functools
 import importlib.util
 import os
@@ -12,6 +13,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 import xml.etree.ElementTree as ET
 from typing import NamedTuple
 
@@ -120,15 +122,23 @@ def guard(pause=5):
     return enough
 
 
+NOTHING = 4  # the exit code when the menu could not be closed: then nothing was changed
+
+
+def not_now(why):
+    print(why, file=sys.stderr)
+    sys.exit(NOTHING)
+
+
 def closed(work, wait=30, sleep=time.sleep):
     """Do the work while the menu is closed: it reads these files when it starts, and may write its own copy over them
     when it ends. Batocera's own way to make room for Kodi: the menu saves its play data and ends, and waits to be
     started again."""
     mine, late = turn(), False  # noqa: F841 (until the end)
     if busy():
-        sys.exit("a game or Kodi is open; try again on the games menu")
+        not_now("a game or Kodi is open; try again on the games menu")
     if held():
-        sys.exit("the file manager is open, and the menu waits for it: close it first")
+        not_now("the file manager is open, and the menu waits for it: close it first")
     pid = process.menu()
     if pid is None:
         work()
@@ -156,7 +166,7 @@ def closed(work, wait=30, sleep=time.sleep):
         try:
             os.remove(WAITS)
             enough()
-            sys.exit("the menu did not close; nothing changed")
+            not_now("the menu did not close; nothing changed")
         except FileNotFoundError:
             late = True  # it has ended this moment, and waits for us
     try:
@@ -179,13 +189,25 @@ def closed(work, wait=30, sleep=time.sleep):
             print("the menu did not start again: run  %s resume" % SERVICE)
         enough()
     if late:
-        sys.exit("the menu closed late; nothing changed, try again")
+        not_now("the menu closed late; nothing changed, try again")
 
 
 class Job(NamedTuple):
     work: object = None  # what is to be done; None: nothing
     closes: bool = True  # does the menu have to be closed for it?
     said: str = "done"
+
+
+@contextlib.contextmanager
+def first():
+    """what goes wrong in here does so before anything is changed, and the exit code says so"""
+    try:
+        yield
+    except SystemExit as e:
+        not_now(e.code)
+    except Exception:
+        traceback.print_exc()
+        sys.exit(NOTHING)
 
 
 def together(asks):
@@ -200,7 +222,8 @@ def together(asks):
                 job.work()
                 said.append(job.said)
 
-    jobs = [ask() for ask in asks]
+    with first():
+        jobs = [ask() for ask in asks]
     if any(j.work and j.closes for j in jobs):
         closed(all_)
     else:
@@ -212,11 +235,12 @@ def main(argv):
     if not argv or len(argv) % 2:
         sys.exit(__doc__)
     asks = []
-    for path, word in zip(argv[::2], argv[1::2]):
-        spec = importlib.util.spec_from_file_location("job_%d" % len(asks), path)
-        program = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(program)
-        asks.append(functools.partial(program.job, word))
+    with first():
+        for path, word in zip(argv[::2], argv[1::2]):
+            spec = importlib.util.spec_from_file_location("job_%d" % len(asks), path)
+            program = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(program)
+            asks.append(functools.partial(program.job, word))
     together(asks)
 
 

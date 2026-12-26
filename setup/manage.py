@@ -153,6 +153,7 @@ START = (
 )
 # those that close the menu
 CLOSES = "/collections/lists.py", "/menu-theme/scenes.py", "/menu-theme/choices.py", SET, ENTRY
+THEME_OFF = "/menu-theme/setup_es.py", "off"  # see closes()
 # the lists' pictures, which are copied green, in the chosen colour
 # these have settings in Batocera's menu: menu-theme/choices.py
 IN_MENU = "game-start", "game-close", "steam-games", "game-saver", "quick-panel", "sleep-timer"
@@ -165,7 +166,8 @@ END = (
     ("collections", "/collections/lists.py", "remove"),
     ("menu-theme", "/menu-theme/choices.py", "remove"),
     ("menu-theme", "/menu-theme/scenes.py", "remove"),
-    ("menu-theme", "/menu-theme/setup_es.py", "off"),
+    # last, and in the same closing: the menu reads the theme when it starts again
+    ("menu-theme", *THEME_OFF),
 )
 MARK = '# Forest: finds the command "forest". "forest remove" takes these two lines out\n'
 LINES = MARK + "case :$PATH: in *:/userdata/system/bin:*) ;; *) PATH=$PATH:/userdata/system/bin ;; esac\n"
@@ -417,6 +419,7 @@ class Change:
 
     def __init__(self, want, source=None, server=None, everything=False):
         self.box, (self.features, self.cannot) = install.Here(ROOT), table()
+        self.begun = []  # steps of END that have changed something, or may have
         self.state, self.everything, self.source = load(), everything, source
         self.server = server
         self.fresh = self.state is None
@@ -622,9 +625,19 @@ class Change:
         """what has to be undone while the programs are still there"""
         for some in at_once(self.ends()):
             heard.clear()
-            ok, said = run(some)
-            if not ok or heard:
-                raise SystemExit("%s: %s" % (some[0][0], said) if not ok else "it was stopped")
+            self.begun += some
+            code, said = run(some)
+            if code == menu_files.NOTHING:
+                self.begun = [s for s in self.begun if s not in some]
+            if code or heard:
+                raise SystemExit("%s: %s" % (some[0][0], said) if code else "it was stopped")
+
+    def owed(self):
+        """what has to be started again when all is put back. The theme only when it was taken away: "on" would write over
+        what the owner has edited there"""
+        off = any(tuple(s[1:]) == THEME_OFF for s in self.begun)
+        before_it = [tuple(s) for s in (self.state or {}).get("todo", [])]
+        return once(before_it + [s for s in START if s[0] in self.gone and (off or s[1] != THEME_OFF[0])])
 
     def renew(self):
         """nothing differs: only the installer itself is the new one. "forest back" goes on meaning the last real
@@ -685,9 +698,7 @@ class Change:
 def whole(change, what):
     """what is inside happens whole or not at all, whether it fails, is stopped, loses its terminal, or the box is
     switched off"""
-    # a removal that still waited: this change is the newer word
-    if os.path.exists(real(WAITING)):
-        os.remove(real(WAITING))
+    newer_word()
     was, box = before.Before(real(NOW), ROOT), change.box
     enabled = box.enabled()
     marked = False
@@ -721,7 +732,7 @@ def whole(change, what):
                 say("It did not work: %s" % (str(e).split(";")[0] or type(e).__name__))
                 undone(box, was)
                 if marked:
-                    start(todo_now(), quiet=True)
+                    start(change.owed(), quiet=True)
             sys.exit("Everything is as it was before.")
     finally:
         for s, how in old.items():
@@ -876,16 +887,22 @@ def restart(box, services):
     )
 
 
+def closes(step):
+    """does it close the menu? Of the theme's program only "off", which until 0.6.0 did not: an update runs the one that is
+    on the box"""
+    return step[1] in CLOSES or tuple(step[1:]) == THEME_OFF and b"\ndef job(" in (read(SYS + step[1]) or b"")
+
+
 def at_once(steps):
     """[[step, ...]]: those that close the menu and come one after the other are done in one closing"""
     out = []
     for s in steps:
-        out[-1].append(s) if s[1] in CLOSES and out and out[-1][0][1] in CLOSES else out.append([s])
+        out[-1].append(s) if out and closes(s) and closes(out[-1][0]) else out.append([s])
     return out
 
 
 def run(steps):
-    """(did it work, its last line)"""
+    """(its exit code, 0 when it worked; its last line)"""
     words = [w for s in steps for w in (real(SYS + s[1]), s[2])]
     # out of the reach of a Ctrl-C
     with deaf():
@@ -898,7 +915,7 @@ def run(steps):
             start_new_session=True,
         )
     said = [x for x in done.stdout.decode("utf-8", "replace").split("\n") if x.strip()]
-    return done.returncode == 0, said[-1].strip() if said else "exit %d" % done.returncode
+    return done.returncode, said[-1].strip() if said else "exit %d" % done.returncode
 
 
 def once(steps):
@@ -913,14 +930,14 @@ def start(steps, quiet=False):
     """run them, and keep in mind those that did not work: the next change tries them again. While the menu waits for
     its file manager, what has to close the menu comes after that"""
     steps = once(steps)
-    late = [s for s in steps if s[1] in CLOSES and os.path.exists(real(SYS + s[1]))] if menu_files.held() else []
+    late = [s for s in steps if closes(s) and os.path.exists(real(SYS + s[1]))] if menu_files.held() else []
     steps = [s for s in steps if s not in late]
     left = []
     if steps and not quiet:
         say("The games menu may close for some seconds.")
     for some in at_once(s for s in steps if os.path.exists(real(SYS + s[1]))):
-        ok, said = run(some)
-        if not ok:
+        code, said = run(some)
+        if code:
             left += some
             say("%s: %s" % (", ".join(dict.fromkeys(s[0] for s in some)), said))
     state = load()
@@ -941,11 +958,36 @@ def waiting():
     return said if isinstance(said, list) else []
 
 
+def newer_word():
+    """a removal that still waited is not meant any more: what comes now takes its place"""
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(real(WAITING))
+
+
+def someone_waits():
+    """is afterwards() still there, to go on by itself?"""
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        words = [w.decode("utf-8", "replace") for w in process.words(pid) if w]
+        if (
+            len(words) > 1
+            and words[-1] == "after"
+            and re.fullmatch(re.escape(real(SETUP)) + r"/[^/]+/setup/manage\.py", words[-2])
+        ):
+            return True
+    return False
+
+
+def until():
+    """what after() waits for"""
+    if menu_files.held():
+        return "Close the menu's file manager, and the terminal in it. Then this is done by itself"
+    return "This is done by itself when no game and no Kodi is open"
+
+
 def afterwards(words=(), quiet=False):
     """the menu cannot close while its file manager is open, and this terminal may be in there: go on when that is
     closed. words: what forest has to do then; none: what is left to do"""
-    if words:
-        write(WAITING, json.dumps(list(words)).encode())
+    write(WAITING, json.dumps(list(words)).encode()) if words else newer_word()
     subprocess.Popen(
         [sys.executable, "-I", "-B", real("%s/%s/setup/manage.py" % (SETUP, current())), "after"],
         stdin=subprocess.DEVNULL,
@@ -987,7 +1029,7 @@ def after():
 
 
 def in_the_way(change):
-    return menu_files.held() and any(s[1] in CLOSES for s in change.ends())
+    return menu_files.held() and any(map(closes, change.ends()))
 
 
 # ---- the command
@@ -1277,13 +1319,14 @@ def back(a):
     change.gone = [n for n in change.gone if n in said["names"]]
     if in_the_way(change):
         return afterwards(["back", "--yes"])
+    newer_word()
     files = lambda: {n: [sha(p) for _, p in change.of(n).files] for n in change.want}
     first = files()
     change.mark()
     try:
         change.end()
     except SystemExit:
-        start(todo_now(), quiet=True)
+        start(change.owed(), quiet=True)
         raise
     with deaf():
         os.replace(real(LAST), real(NOW))
@@ -1319,6 +1362,7 @@ def switch(a, on):
             sys.exit("%s is not installed" % n)
         if not install.FEATURES[n].switch:
             sys.exit("%s has no switch. To take it out: forest remove %s" % (n, n))
+    newer_word()
     for n in names:
         install.switch(install.Here(ROOT), n, on)
     # the last word counts, also when an earlier one still waits
@@ -1349,6 +1393,8 @@ def colour(a):
     # 1: that was no colour
     if code in (0, 1):
         write(STATE, json.dumps({**state, "todo": [s for s in todo if code or s not in again]}, indent=1).encode())
+    if code == 0:
+        newer_word()
     sys.exit(code)
 
 
@@ -1375,6 +1421,7 @@ def choose_one(a):
     value = ("," if isinstance(settings.ALL[name].default, tuple) else " ").join(words)
     if settings.main([name, value], quiet=True):
         sys.exit(1)
+    newer_word()
     then = settings.ALL[name].then.split()
     if then and settings.get(name) != was:
         start(
@@ -1435,12 +1482,17 @@ def status(a):
     if changed:
         say("Changed by you:", *changed)
     if waiting():
-        say(
-            "Waiting until the menu's file manager is closed:  forest %s\nAnother change before that takes its place."
-            % " ".join(w for w in waiting() if w != "--yes")
-        )
+        words = "forest " + " ".join(w for w in waiting() if w != "--yes")
+        if someone_waits():
+            say("%s:  %s\nAnother change before that takes its place." % (until(), words))
+        else:
+            say("Not done:  %s\nNothing waits for that any more. Type it again if it is still meant." % words)
     if state["todo"]:
-        say('Not done yet: %s. "forest update" tries again.' % ", ".join(sorted({s[0] for s in state["todo"]})))
+        names = ", ".join(sorted({s[0] for s in state["todo"]}))
+        if someone_waits():
+            say("%s: %s" % (until(), names))
+        else:
+            say('Not done yet: %s. "forest update" tries again.' % names)
     if broken:
         say('"forest update" puts them back.')
 

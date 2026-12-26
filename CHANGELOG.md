@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 (2026-12-26)
+
+- `forest remove`: the menu comes back with the theme's own look. Until now it kept ours until its next start; only the logos of four lists still do
+- `forest remove`, typed while the menu's file manager was open and never carried out because the box went off, is forgotten with the next change. Until now that could still remove all of Forest later
+- `forest` says what it waits for. "Not done yet" sounded as if something had gone wrong
+- `quick-panel` and `song-card` start also when their log cannot be written, on a full disk for instance
+- Your year in games: at some screen sizes the last column of points kept a trace of what was there before
+- The guide: how to leave the menu's settings, and how to take everything off in one line
+
 ## 0.6.0 (2026-12-25)
 
 - **Your year in games:** a show in full-screen pages, in Ports: how much you played, the most played, the big day, what kind of player you are. A log on the box writes down from now on what is really played; of the time before only what is sure is shown. The number one stands in a world of its own kind, in the colours of its cover, and then comes up close, with what the box knows of it, whatever game it is; of the other pages those that say the most of the year are picked. A game that writes down more can add to its page (`extras/`)

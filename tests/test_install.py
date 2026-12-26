@@ -427,6 +427,18 @@ class Services(unittest.TestCase):
                 time.sleep(0.3)
                 self.assertEqual(do("status"), "stopped")
 
+    def test_a_log_that_cannot_be_written(self):
+        """a full disk, or no right to write there: the program is wanted, not its log"""
+        with tempfile.TemporaryDirectory() as d:
+            script = d + "/song_card"
+            shutil.copy(TOP + "/song-card/service.sh", script)
+            with open(d + "/p.py", "w") as f:
+                f.write("open(%r, 'w').write('x'); raise SystemExit(3)" % (d + "/ran"))
+            env = {**os.environ, "SONG_CARD": d + "/p.py", "TMPDIR": d + "/not there"}
+            said = subprocess.run(["bash", script, "start"], env=env, timeout=5, capture_output=True, text=True)
+            self.assertEqual((said.returncode, said.stderr), (0, ""))
+            self.assertTrue(any(os.path.exists(d + "/ran") or time.sleep(0.05) for _ in range(60)))
+
     def test_stop_while_it_waits(self):
         """the program broke, and is about to be started again"""
         with tempfile.TemporaryDirectory() as d:

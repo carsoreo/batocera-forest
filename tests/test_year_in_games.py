@@ -2199,6 +2199,27 @@ class Pages(Box):
                         both.append(im)
                     self.assertEqual(*both, (size, type(page).__name__, type(getattr(page, "scene", None)).__name__, t))
 
+    def test_a_ground_covers_every_point(self):
+        """also of a page that draws nothing itself, in sizes that are no even part of the stage"""
+        import pages
+        from PyQt5 import QtGui
+
+        class Nothing(pages.Page):
+            def draw(self, p, t):
+                pass
+
+        for size in ((640, 360), (512, 384), (853, 360), (1366, 768)):
+            s, seen = show.Show(facts.Year(2031), *size), []
+            for under in ("#000000", "#FFFFFF"):
+                im = QtGui.QImage(*size, QtGui.QImage.Format_RGB32)
+                im.fill(QtGui.QColor(under))
+                p = QtGui.QPainter(im)
+                s.stage(p)
+                s.page(p, Nothing(s.year, s.u, s.area), 1)
+                p.end()
+                seen.append(im)
+            self.assertEqual(*seen, size)
+
     def test_a_dark_logo_gets_a_light_plate(self):
         import kit
         from forest import look

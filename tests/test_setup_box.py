@@ -152,6 +152,56 @@ class Box(unittest.TestCase):
         keep = [x for x in left.split("\n") if x not in start]
         self.assertEqual([x.split("  ./")[1] for x in keep if x and "configs/" not in x and "ports/" not in x], [])
 
+    THEME = "/userdata/themes/es-theme-retrofix"
+    PUT = (
+        "mkdir -p %s/snes %s/_inc/assets /userdata/system/configs/emulationstation; cd %s; printf 2F2F2F > theme.xml; printf red > snes/theme.xml; "
+        """echo '<?xml version="1.0"?>\n<config>\n\t<string name="GameTransitionStyle" value="instant" />\n</config>' > /userdata/system/configs/emulationstation/es_settings.cfg; """
+        "/etc/init.d/S31emulationstation start; "
+    ) % (THEME, THEME, THEME)
+
+    def with_menu(self, was, now, features):
+        """a box with a theme and a menu that behaves otherwise; the line that installs these"""
+        b = self.box()
+        assert was in MENU
+        standin.put(b.up + "/etc/init.d/S31emulationstation", MENU.replace(was, now), 0o755)
+        return b, "HOME=/ FOREST_FROM=%s bash -c 'curl -fsSL %s/setup.sh | bash -s -- --features %s' || exit 8; " % (
+            self.server.at,
+            self.server.at,
+            features,
+        )
+
+    def test_the_theme_that_the_menu_starts_with(self):
+        """it reads the theme when it starts: ours has to be there by then, and gone by then when it is removed. Also when
+        nothing else has to close the menu"""
+        sees = "start|resume) cat %s/snes/theme.xml >> /run/menu.saw; echo >> /run/menu.saw; " % self.THEME
+        for features, words in (("menu-theme,collections", ""), ("menu-theme,pads", "menu-theme"), ("menu-theme", "")):
+            with self.subTest(features):
+                b, line = self.with_menu("start|resume) ", sees, features)
+                b.inside(
+                    self.PUT + line + ": > /run/menu.saw; "
+                    "forest remove %s --yes || exit 9; echo then $(cat /run/menu.saw); cat snes/theme.xml; kill $(cat /run/menu.pid)"
+                    % words
+                )
+                self.assertRegex(b.out, r"\nthen red\nred")
+
+    def test_a_menu_that_does_not_close(self):
+        """all of it stays, and what the owner has edited in the theme stays where it is"""
+        b, line = self.with_menu(
+            '; kill -9 "$(cat /var/run/menu.pid)" ;;',
+            '; [ -e /run/stays ] || kill -9 "$(cat /var/run/menu.pid)" ;;',
+            "menu-theme,collections",
+        )
+        b.inside(
+            self.PUT
+            + line
+            + "printf mine > snes/theme.xml; touch /run/stays; forest remove --yes; echo ended $?; cat snes/theme.xml; echo; "
+            "ls /userdata/system/forest-yours/themes; forest; kill $(cat /run/menu.pid)"
+        )
+        self.assertIn("did not close", b.out)
+        self.assertRegex(b.out, r"\nended 1\nmine\n")
+        self.assertIn("No such file", b.out, "nothing has been put aside")
+        self.assertRegex(b.out, r"menu-theme +on")
+
     def test_after_a_restart(self):
         """/usr is as Batocera made it: the command is found through the shell's files"""
         b = self.box()

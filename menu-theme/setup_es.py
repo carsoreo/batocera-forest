@@ -16,8 +16,8 @@ import sys
 ROOT = os.environ.get("FOREST_ROOT", "")  # goes before every path; the tests use a folder
 SYS, NAME = ROOT + "/userdata/system", "es-theme-retrofix"
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.dirname(HERE))
-from forest import look  # noqa: E402
+sys.path += [HERE, os.path.dirname(HERE)]  # HERE: menu_files.py runs this too, from its own folder
+from forest import look, menu_files  # noqa: E402
 import choices  # noqa: E402
 
 THEME, COPY, YOURS = ROOT + "/userdata/themes/" + NAME, SYS + "/forest-originals/" + NAME, SYS + "/forest-yours"
@@ -27,6 +27,7 @@ ASIDE = COPY + ".edited"
 WORKING, OLD = COPY + ".working", COPY + ".old"
 # what forest_es.py wrote: {file: SHA-256}
 MADE = SYS + "/menu-theme/files.json"
+NO_COPY = "there is no untouched copy of the theme: install the theme again to have its own look"
 # folders that collections adds: no part of the theme
 LISTS = ("Party Games", "Guitar", "Surprise Me", "Online")
 # what collections has there, in green
@@ -245,7 +246,7 @@ def off():
         print("done")
         kept and print("%d files that you had changed are in %s" % (kept, YOURS[len(ROOT) :]))
     elif now == "no copy":
-        sys.exit("there is no untouched copy of the theme: install the theme again to have its own look")
+        sys.exit(NO_COPY)
     else:
         print("nothing to do")
     forget()
@@ -257,11 +258,28 @@ def off():
         pass
 
 
+def mend():
+    """the last run was cut off between the two in forget()"""
+    os.path.isdir(OLD) and not os.path.isdir(COPY) and os.replace(OLD, COPY)
+    yours()
+
+
+def job(word):
+    """off, as one of several things that are done while the menu is closed: it reads the theme when it starts again"""
+    if word != "off":
+        return menu_files.Job()
+    mend()
+    now = state()
+    if now == "no copy":
+        sys.exit(NO_COPY)
+    if now in ("none", "off") and not any(map(os.path.exists, (COPY, MADE, WORKING))):
+        return menu_files.Job()
+    return menu_files.Job(off, said="the theme's own look")
+
+
 def main(argv):
     if argv in (["on"], ["off"]):
-        # cut off between the two in forget()
-        os.path.isdir(OLD) and not os.path.isdir(COPY) and os.replace(OLD, COPY)
-        yours()
+        mend()
     if argv == ["on"]:
         on()
     elif argv == ["off"]:

@@ -329,7 +329,10 @@ class Hooks(unittest.TestCase):
             self.assertFalse(os.path.exists(d + "/rom"))
 
 
-@unittest.skipUnless(PyQt5 and shutil.which("Xvfb") and os.access("/var/run", os.W_OK), "needs a screen of its own")
+@unittest.skipUnless(
+    PyQt5 and shutil.which("Xvfb") and os.access("/var/run", os.W_OK),
+    "needs Xvfb, and to write in /var/run as root does",
+)
 class OneAfterTheOther(Box):
     """the page of "Surprise Me" and that of the game which it picks, as programs"""
 
