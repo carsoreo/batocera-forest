@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 import card  # noqa: E402
 import players  # noqa: E402
+from forest import touch  # noqa: E402
 from players import Player  # noqa: E402
 
 try:
@@ -143,9 +144,9 @@ class Order(unittest.TestCase):
             os.mkfifo(d + "/event1")
             keys = players.Keys(d + "/event*")
             out = os.open(d + "/event1", os.O_WRONLY)
-            send = lambda *e: os.write(out, b"".join(players.EVENT.pack(0, 0, *x) for x in e))
-            # let go, held, a scan code, louder, the end of a report
-            send((1, 30, 0), (1, 30, 2), (4, 4, 1), (1, 115, 1), (0, 0, 0))
+            send = lambda *e: os.write(out, b"".join(touch.EVENT.pack(0, 0, *x) for x in e))
+            # let go, held, a scan code, louder, a finger on a controller's touch pad, the end of a report
+            send((1, 30, 0), (1, 30, 2), (4, 4, 1), (1, 115, 1), (1, 330, 1), (1, 325, 1), (0, 0, 0))
             self.assertFalse(keys.pressed())
             send((1, 28, 1))
             self.assertTrue(keys.pressed())

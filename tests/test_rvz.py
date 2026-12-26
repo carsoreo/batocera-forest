@@ -147,7 +147,7 @@ class RvzTests(unittest.TestCase):
             ('"/var/run', '"' + self.top),
             ("time.sleep(.2)", "time.sleep(.02)"),
             ("time.sleep(20)", "time.sleep(.1)"),
-            ('("127.0.0.1", 9090)', '("127.0.0.1", int(os.environ.get("KODI", 1)))'),
+            ("kodi.Line(", 'kodi.Line(int(os.environ.get("KODI", 1)), '),
         ]
         shutil.copytree(TOP + "/forest", self.top + "/forest", ignore=shutil.ignore_patterns("fonts", "__pycache__"))
         change += [("%s = %d" % (k, getattr(image, k)), "%s = %d" % (k, v)) for k, v in SMALL.items() if k == "ONE"]

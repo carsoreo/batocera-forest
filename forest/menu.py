@@ -40,6 +40,21 @@ def conf(name, path=CONF):
     return found[-1] if found else ""
 
 
+def after(words, name):
+    """the word that follows a name, or None"""
+    return words[words.index(name) + 1] if name in words[:-1] else None
+
+
+def as_picked(words):
+    """would picking the game in the menu start it the same way? Not when a saved state was chosen, "New game"
+    (-autosave 0), or a game online. An ordinary start names the state it saved by itself: -autosave 1 -state_slot 3
+    -state_file x.state.auto"""
+    state = after(words, "-state_file") or after(words, "-state_filename")
+    return (
+        "-netplaymode" not in words and after(words, "-autosave") != "0" and (state is None or state.endswith(".auto"))
+    )
+
+
 def ask(path, data=None, timeout=10):
     """the answer as text; with data (text) it is a POST"""
     question = urllib.request.Request(

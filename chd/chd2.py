@@ -10,14 +10,16 @@
                                 the SHA1 from the conversion, remove the originals
   chd2.py psx|psp status
 `convert` stops before less than 5 GB would be free: a game could not save on a full disk.
-Keep it in the folder that holds chd.py and the psx/ and psp/ folders with the state files.
+Keep it in the folder that holds chd.py and the psx/ and psp/ folders with the state files, and that beside forest/.
 """
 
-import fcntl, hashlib, html, json, os, re, shutil, socket, subprocess as sp, sys, time
+import fcntl, hashlib, html, json, os, re, shutil, subprocess as sp, sys, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
+sys.path.append(os.path.dirname(BASE))
 import chd
+from forest import kodi
 
 state, nice = chd.state, ["nice", "-n", "19", chd.CHDMAN]
 
@@ -42,18 +44,14 @@ WAIT = 30  # /reloadgames answers before the menu has saved and re-read its list
 log = chd.log
 
 
+# asked every few seconds for as long as a job runs
+KODI = kodi.Line(keeps=60)
+
+
 def playing():
     """does Kodi play something? None: there is no Kodi that answers"""
-    try:
-        with socket.create_connection(("127.0.0.1", 9090), 3) as c:
-            c.settimeout(3)
-            c.sendall(b'{"jsonrpc":"2.0","method":"Player.GetActivePlayers","id":1}')
-            text = b""
-            while b'"id":1' not in text:
-                text += c.recv(4096) or b'"id":1'
-        return b"playerid" in text
-    except OSError:
-        return None
+    said = KODI.ask("Player.GetActivePlayers", wait=3)
+    return None if said is None else bool(said)
 
 
 def idle():

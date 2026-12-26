@@ -14,7 +14,7 @@ loads, and find something for a group.
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/img/pause.webp" alt="The quick panel of a paused game, and its sleep timer"><br>
-      <b>Pause the game</b><br>Home + minus opens a panel and the game stops. Resume, save, load, volume, sleep timer, quit.</td>
+      <b>Pause the game</b><br>Home + minus opens a panel and the game stops. Resume, save, load, volume, sleep timer, quit. When a controller goes off, the game waits.</td>
     <td width="50%" valign="top"><img src="docs/img/buttons.webp" alt="A drawn controller with the buttons of the Super Nintendo on it"><br>
       <b>Know the buttons</b><br>While a game loads, you see your controller with that console's buttons on it.</td>
   </tr>

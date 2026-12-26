@@ -62,6 +62,21 @@ CHOICES = (
     Choice("date", "Date", {"auto": "Auto", "month first": "Month first", "day first": "Day first"}, ("game-saver",)),
     Choice("temperature", "Temperature", {"auto": "Auto", "F": "\u00b0F", "C": "\u00b0C"}, ("game-saver",)),
     Choice(
+        "screensaver_rest",
+        "Screensaver rests after",
+        {
+            "4": "4 hours",
+            "6": "6 hours",
+            "8": "8 hours",
+            "12": "12 hours",
+            "never": "Never",
+            "1": "1 hour",
+            "2": "2 hours",
+            "3": "3 hours",
+        },
+        ("game-saver",),
+    ),
+    Choice(
         "pad",
         "Controller",
         {
@@ -77,6 +92,7 @@ CHOICES = (
     ),
     Choice("menu_pads", "Controller marks", SWITCH),
     Choice("controls_button", "Controls on home + RB", {"auto": "Auto", "on": "On", "off": "Off"}, ("quick-panel",)),
+    Choice("controller_off", "If a controller goes off", {"pause": "Pause", "play on": "Play on"}, ("quick-panel",)),
     Choice("sleep_then", "After the sleep timer", {"stay": "Stay on", "off": "Turn off"}, ("sleep-timer",)),
 )
 

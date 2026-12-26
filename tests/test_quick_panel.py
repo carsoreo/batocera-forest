@@ -6,8 +6,8 @@ TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TOP + "/quick-panel")
 sys.path.insert(0, TOP + "/sleep-timer")
 LINUX = sys.platform.startswith("linux")
-import pads as p, panel as q, places, timer
-from forest import accent, look, online
+import pads as p, panel as q, places, seats, timer
+from forest import accent, look, online, process
 
 try:
     import PyQt5
@@ -858,46 +858,9 @@ class Volume(unittest.TestCase):
 
 class Kodi(unittest.TestCase):
     def test_rpc(self):
-        s = socket.socket()
-        s.bind(("127.0.0.1", 0))
-        s.listen()
-        got = []
-
-        def answer():
-            c, _ = s.accept()
-            got.append(json.loads(c.recv(4096)))
-            c.sendall(b'{"jsonrpc":"2.0","method":"GUI.On"}{"id":1,"res')
-            time.sleep(0.05)
-            c.sendall(b'ult":{"volume":75}}')
-            c.close()
-
-        threading.Thread(target=answer, daemon=True).start()
-        self.assertEqual(places.rpc("A.B", {"x": 1}, s.getsockname()[1]), {"volume": 75})
-        self.assertEqual(got[0]["method"], "A.B")
-        s.close()
-        self.assertIsNone(places.rpc("A.B", port=1))
-
-    def test_only_notices(self):
-        """something that talks on and on and never answers must not hold the pads"""
-        s = socket.socket()
-        s.bind(("127.0.0.1", 0))
-        s.listen()
-        self.addCleanup(s.close)
-
-        def talk():
-            c, _ = s.accept()
-            c.recv(4096)
-            try:
-                while True:
-                    c.sendall(b'{"method":"GUI.On"}')
-                    time.sleep(0.05)
-            except OSError:
-                c.close()
-
-        threading.Thread(target=talk, daemon=True).start()
-        t = time.monotonic()
-        self.assertIsNone(places.rpc("A.B", port=s.getsockname()[1], wait=0.5))
-        self.assertLess(time.monotonic() - t, 2)
+        with unittest.mock.patch.object(places.LINE, "ask", side_effect=lambda *a: a):
+            self.assertEqual(places.rpc("A.B", {"x": 1}), ("A.B", {"x": 1}, 1.5))
+        self.assertEqual(places.LINE.port, 9090)
 
     def test_builtin(self):
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -1182,7 +1145,8 @@ class Lost(unittest.TestCase):
 PROGRAM = r"""
 import os, sys, tempfile, time
 TOP = sys.argv[1]; sys.path[:0] = [TOP + "/quick-panel", TOP]
-import pads, places, panel as q
+import pads, places, panel as q, seats as L
+L.CALMS = L.ENOUGH = 0
 from forest import process, qt, x11
 qt.offscreen()
 from PyQt5 import QtWidgets
@@ -1192,7 +1156,7 @@ sys.excepthook = fail
 
 class Fake:
     # a pad without a kernel: tap() is a finger, log what the program does with it
-    def __init__(self, path): self.path, self.name = path, "8BitDo Ultimate 2C Wireless Controller"; self.codes, self.homes = pads.Codes(), pads.homes(pads.Codes()); self.fd, self.end = os.pipe(); self.queue, self.now, self.log = [], set(), []; self.ranges = {0: (-32768, 32767, 16)}; self.combo, self.buttons, self.grabbed, self.gone = pads.Combo(), pads.Buttons(), False, False; made.append(self)
+    def __init__(self, path): self.path, self.name = path, "8BitDo Ultimate 2C Wireless Controller"; self.codes, self.homes = pads.Codes(), pads.homes(pads.Codes()); self.fd, self.end = os.pipe(); self.queue, self.now, self.log = [], set(), []; self.ranges = {0: (-32768, 32767, 16), 17: (-1, 1, 0)}; self.combo, self.buttons, self.grabbed, self.gone = pads.Combo(), pads.Buttons(), False, False; made.append(self)
     def press(self, code, down=1): (self.now.add if down else self.now.discard)(code); self.queue.append((1, code, down)); os.write(self.end, b"."); spin(.03)
     def tap(self, *codes):
         for c in codes: self.press(c); self.press(c, 0)
@@ -1206,6 +1170,8 @@ class Fake:
     def down(self): return set(self.now)
     def quiet(self): return not self.now
     def moved(self, code, value): return bool(value)
+    def ways(self): return dict(self.hold)
+    hold = {}
     def grab(self): self.grabbed = True; self.log.append("grab")
     def give_back(self, presses, mask="home"): self.grabbed = False; self.log.append("back")
     def listen(self, what): self.mask = what
@@ -1223,7 +1189,7 @@ def until(what, seconds=3):
 made, said = [], []; folder = tempfile.mkdtemp(); pads.INPUT = folder
 for n in ("event1", "event2"): open(folder + "/" + n, "w").close()
 real = pads.Pads; pads.Pads = lambda: real(folder, Fake)
-class Game: system, emulator, core, rom, name, pid, online = "snes", "libretro", "snes9x", "/r/Super Metroid.zip", "Super Metroid", 7, False; alive = True; there = lambda self, proc=None: Game.alive
+class Game: system, emulator, core, rom, name, pid, online = "snes", "libretro", "snes9x", "/r/Super Metroid.zip", "Super Metroid", 7, False; players, netplay, plain = {}, False, True; alive = True; there = lambda self, proc=None: Game.alive
 class Hold:
     held = True
     def __init__(self, game): said.append("hold")
@@ -1232,7 +1198,7 @@ class Hold:
 place = ["menu", None]
 places.MUTED = folder + "/muted"; how = [""]; places.saving = lambda: how[0]; places.look = lambda proc=None: tuple(place); places.Hold = Hold; places.knows = lambda: ("retroarch", {"save_state", "restore_state", "exit"}); offs = set(); process.off = lambda f: f in offs
 places.run = lambda *w, wait=None: "40" if wait else said.append(w); places.rpc = lambda m, a=None: said.append(m) or {"volume": 75}; places.builtin = lambda t: said.append(t)
-places.addon = lambda name: True; places.kodi_opens = lambda: True
+places.SURPRISE = folder + "/none"; places.addon = lambda name: True; places.kodi_opens = lambda: True
 places.power = lambda what, kodi: said.append((what, kodi)); places.hotkey = lambda n: said.append(n); places.tell = places.family = lambda *a: said.append("tell")
 os.environ["CONTROLS_CARD_MAPPING"] = TOP + "/controls-card/mapping.json"
 w = q.build(app); one, two = made; H, M, A, B, R = pads.HOME, pads.MINUS, pads.A, pads.B, pads.RB
@@ -1320,6 +1286,63 @@ x11.composited = lambda: False; combo(); assert shown[-1] is False; one.move(2);
 # home from the picture: the picture goes, then the panel, and the game goes on at once
 one.tap(A); until(lambda: w.shown.phase == "stay"); said.clear(); one.tap(H); assert said == ["go"] and w.window.isVisible(); until(lambda: not w.sheet.isVisible()); assert w.window.isVisible() and w.slide.phase != "off"; shut(); assert not w.window.isVisible()
 said.clear(); combo(one, R); assert w.sheet.isVisible() and not w.window.isVisible() and said == ["hold"]; one.tap(B); shut(); assert said[-1] == "go" and not w.sheet.isVisible() and free()
+# a controller goes off in the game: the panel comes by itself, held, with the reason in the title
+from forest import settings, touch; process.age = lambda pid: 99; places.can_wait = lambda game: not game.netplay; most = ["1"]; places.picked = lambda game: ("/r/Super Metroid.zip", most[0]); L.BLINK = .1; L.CALMS, L.ENOUGH = .3, 9; types = [False]
+class Hands: plays = lambda self, path: path in played; types = lambda self: types[0]; look = rest = lambda self: None
+class Keys: hit = False; pressed = lambda self: Keys.hit; close = lambda self: None
+played = {one.path}; w.quits = -99; w.hands = Hands(); touch.Keys = Keys; settings.get = (lambda real_get: lambda name: answer[0] if name == "controller_off" else real_get(name))(settings.get); answer = ["pause"]
+def gone(pad): pad.gone = True; os.write(pad.end, b"."); os.remove(pad.path); until(lambda: pad.path not in w.pads.all)
+def comes(name): open(folder + "/" + name, "w").close(); until(lambda: folder + "/" + name in w.pads.all); return w.pads.all[folder + "/" + name]
+def game(**more): place[:] = ["game", Game()]; place[1].pid = next(numbers); place[1].players = {p.path: n for n, p in enumerate(w.pads, 1)}; [setattr(place[1], *m) for m in more.items()]; said.clear()
+import itertools; numbers = itertools.count(100); title = lambda: w.panel.page().title; assert w.phase == "off" and [os.path.basename(p.path) for p in w.pads] == ["event1", "event3"]
+# the second one had been lying there: nothing
+game(); gone(three); spin(.4); assert w.phase == "off" and said == [] and not w.missing
+# player 1 plays, and is alone by now: no hint for a button that nobody has; keys that go down as it comes on do nothing
+gone(one); until(lambda: w.phase == "open"); assert said[0] == "hold" and title() == "Controller 1 is off" and w.panel.page().hints == (("home", "Turn on"),), (title(), w.panel.page().hints); until(lambda: w.typed)
+until(lambda: w.slide.phase == "stay"); one = comes("event8"); assert w.phase == "open" and one.grabbed and title() == "Super Metroid" and w.panel.page().hints[0][1] == "Select"; one.press(H); one.press(H, 0); assert w.phase == "open"; spin(.3); assert "go" not in said
+one.tap(A); shut(); assert said[-1] == "go" and free() and w.typed is None and not w.off
+# it is away for a moment only; or it comes back while the panel slides in
+L.BLINK = .5; played = {one.path}; game(); gone(one); one = comes("event8"); spin(.7); assert w.phase == "off" and said == []; L.BLINK = .1
+# two play: the other one says to go on without. Then it is not asked for again
+two = comes("event2"); played = {one.path, two.path}; game(); assert place[1].players == {two.path: 1, one.path: 2}; gone(one); until(lambda: w.phase == "open"); assert title() == "Controller 2 is off" and w.panel.page().hints[0][1] == "Select"
+for _ in range(5): two.tap(A, B, 307); two.hat(1); two.hat(0)          # still fighting: none of it is for the panel
+assert w.phase == "open" and w.panel.focus == 0 and w.panel.where == "main" and "go" not in said; spin(.35); two.tap(A); shut(); spin(.3); assert w.phase == "off" and "save_state" not in said
+# both, one after the other, and a key of the keyboard lets it go on
+one = comes("event8"); game(); gone(one); until(lambda: w.phase == "open"); gone(two); until(lambda: title() == "Controllers 1 and 2 are off"); Keys.hit = True; until(lambda: w.phase == "off"); Keys.hit = False; assert said[-1] == "go"
+# opened by hand, and then the last one goes off: a key does it there too
+two = comes("event2"); game(); place[1].players = {two.path: 1}; combo(two); assert w.typed is None and title() == "Super Metroid"; gone(two); until(lambda: w.typed and title() == "Controller is off"); Keys.hit = True; until(lambda: w.phase == "off"); Keys.hit = False
+# a d-pad that is held as the panel comes is the game's: neither it nor a press beside it counts before it is let go
+two = comes("event2"); one = comes("event8"); played = {one.path, two.path}; game(); two.hold = {17: 1}; gone(one); until(lambda: w.phase == "open"); spin(.5); two.tap(A); assert w.phase == "open" and w.panel.focus == 0; two.hold = {}; two.hat(0); spin(.35); two.tap(A); shut(); gone(two)
+# while the controls lie over the game: the panel, for it says what has happened
+two = comes("event2"); one = comes("event8"); played = {one.path, two.path}; game(); combo(two, R); assert w.only_card; gone(one); until(lambda: w.phase == "open" and not w.only_card); assert title() == "Controller 2 is off" and w.window.isVisible() and said.count("hold") == 2; w.close(); shut(); assert not w.off; gone(two)
+# not when it is not wanted, online, with a game that cannot be held, right after the start, on the way out, or when it is the menu
+def quiet(what): global one; one = comes("event8"); played.add(one.path); game(); what(); gone(one); spin(.4); assert w.phase == "off" and "go" not in said, (w.phase, said)
+quiet(lambda: answer.__setitem__(0, "play on")); answer[0] = "pause"
+quiet(lambda: setattr(place[1], "netplay", True)); quiet(lambda: setattr(Hold, "held", False)); assert said == ["hold"]; Hold.held = True
+process.age = lambda pid: 3; quiet(lambda: None); process.age = lambda pid: 99
+quiet(lambda: combo(one, 315)); assert w.quits > 0; w.quits = -99
+quiet(lambda: offs.add("quick-panel")); offs.clear(); quiet(lambda: place.__setitem__(slice(None), ["menu", None])); quiet(lambda: setattr(one, "name", "mayflash GameCube Controller Adapter"))
+# the last one, that nobody touches: the game waits too, but not for a game with a keyboard
+played = set(); one = comes("event8"); game(); gone(one); until(lambda: w.phase == "open"); assert title() == "Controller is off"; w.close(); shut()
+types[0] = True; one = comes("event8"); game(); gone(one); spin(.4); assert w.phase == "off"; types[0] = False
+place[:] = ["menu", None]; # somebody is late: a notice, a row in the panel, and the game again with both
+from forest import families; q.known.kind = lambda *a, **k: families.KINDS["8bitdo"]; most[0] = "1-2"; w.quits = -99; L.TOLD = .4; free_ = [False]; places.menu_free = lambda: free_[0]; places.launch = lambda rom: said.append("launch " + rom)
+def late(name="event2"): x = comes(name); spin(.35); return x
+one = comes("event8"); game(); two = late(); assert w.card.isVisible() and w.words == ("Controller 2 can join", "Home + Minus, then Restart", "pads") and not w.warns() and "keys" not in (getattr(one, "mask", ""), getattr(two, "mask", "")), w.words
+until(lambda: not w.card.isVisible()); assert w.phase == "off"; combo(two); assert w.panel.page().rows[w.panel.focus].key == "join" and w.panel.page().rows[1].label == "Restart with 2 Players"; until(lambda: not w.frames.isActive()); two.tap(B); shut()
+combo(one); assert w.panel.focus == 0; one.move(1); how[0] = "quit"; one.tap(A); assert w.panel.page().sub == "Unsaved progress is lost" and w.panel.focus == 1 and w.phase == "open"; one.tap(B, B); shut(); combo(one); one.move(1); one.tap(A); assert w.panel.page().sub == "Continues from here"; how[0] = ""
+said.clear(); one.move(-1); one.tap(A); until(lambda: "exit" in said); Game.alive = False; place[:] = ["menu", None]; spin(1.5); assert said[-1] == "exit"; free_[0] = True; until(lambda: "launch /r/Super Metroid.zip" in said); Game.alive = True; assert w.phase == "off" and w.quits == -L.QUITS
+# a row that comes and goes does not move the pill to another one; there is no third player in a game for two
+gone(two); game(); combo(one); one.move(2); assert w.panel.lies() == "controls"; two = comes("event2"); assert w.panel.lies() == "controls" and w.panel.focus == 3 and w.pill == 3, (w.panel.focus, w.pill)
+one.move(-2); assert w.panel.lies() == "join"; three = comes("event3"); assert w.panel.page().rows[1].label == "Restart with 2 Players"; one.tap(A); assert w.panel.where == "join"; gone(three); assert w.panel.where == "join"; gone(two); until(lambda: w.panel.where == "main"); assert w.panel.focus == 0 and "join" not in [r.key for r in w.panel.page().rows]
+one.tap(B); shut(); two = comes("event2"); w.untell()
+# in the new game both have a place. The menu comes back with nothing said of a game for one, one that is full, one that cannot be started again as it was, or over the sleep timer's notice
+def silent(what, undo): game(); gone(two); what(); w.quits = -99; globals().__setitem__("two", late()); assert not w.card.isVisible(); combo(one); assert "join" not in [r.key for r in w.panel.page().rows]; one.tap(B); shut(); undo()
+game(); combo(one); assert "join" not in [r.key for r in w.panel.page().rows]; one.tap(B); shut()
+answer[0] = "play on"; one_ = lambda: setattr(place[1], "players", {one.path: 1})
+silent(lambda: (one_(), most.__setitem__(0, "1")), lambda: most.__setitem__(0, "")); silent(lambda: (one_(), setattr(Game, "plain", False)), lambda: setattr(Game, "plain", True)); silent(lambda: (one_(), setattr(place[1], "netplay", True)), lambda: None); silent(lambda: setattr(place[1], "players", {}), lambda: None)
+answer[0] = "pause"; w.untell(); until(lambda: not w.card.isVisible()); gone(one); gone(two); spin(.3); w.phase != "off" and w.close(); shut(); place[:] = ["menu", None]
+one, three = comes("event1"), comes("event3"); combo.__defaults__ = (one, M); L.CALMS = L.ENOUGH = 0; place[:] = ["game", Game()]; said.clear()
 # load and quit ask first
 for up, word in ((2, "restore_state"), (1, "exit")): said.clear(); combo(); one.move(-up); one.tap(A); one.tap(A); assert w.phase == "open" and word not in said; one.tap(A); one.move(-1); one.tap(A); until(lambda: word in said); assert said.index("go") < said.index(word); shut()
 # the game ends under it
@@ -1347,6 +1370,221 @@ combo(); until(lambda: w.phase == "open" and w.picture); seen = lambda image: {i
 for image in (w.picture, w.window.grab().toImage()): assert "#2c66b8" in seen(image) and "#187542" not in seen(image), seen(image)
 print("all")
 """
+
+
+class Off(unittest.TestCase):
+    """a controller goes off in a game"""
+
+    def test_whose_it_was(self):
+        named = lambda paths, name="8BitDo": dict.fromkeys(paths, name)
+        s = seats.Seats()
+        s.of((7, {"a": 1, "b": 2, "c": 3}))
+        self.assertEqual(s.change(named("x"), {}), {}, "it was not in the game")
+        self.assertEqual(s.change(named("b"), {}), {2: "b"})
+        self.assertEqual((s.at, set(s.free), s.all), ({"a": 1, "c": 3}, {2}, 3))
+        s.of((7, {"a": 1, "b": 2, "c": 3}))
+        self.assertEqual(set(s.free), {2}, "still the same game")
+        # an emulator knows it by its name; it comes back as another device; one more has no place
+        s.change({}, named("p", "Xbox"))
+        self.assertEqual((s.at, set(s.free)), ({"a": 1, "c": 3}, {2}))
+        s.change({}, named("nm"))
+        self.assertEqual((s.at, s.free), ({"a": 1, "c": 3, "n": 2}, {}))
+        # two at once: each gets its own again, whatever the order
+        self.assertEqual(s.change(named("ac"), named("ca")), {1: "a", 3: "c"})
+        self.assertEqual((s.at, s.free), ({"a": 1, "c": 3, "n": 2}, {}))
+        s.of((8, {"n": 1}))
+        self.assertEqual((s.at, s.free), ({"n": 1}, {}), "the next game")
+
+    def test_what_opens_the_panel(self):
+        from forest import families
+
+        select = dict(hotkey=314)
+        for homes, kind, want in (
+            (p.homes(p.Codes()), "8bitdo", "Home + Minus"),
+            (
+                p.homes(p.Codes(**select), True),
+                "xbox",
+                "Home + Select",
+            ),  # the kernel knows a home button, the table does not
+            (p.homes(p.Codes(**select)), "xbox", "Select + RB"),
+            (p.homes(p.Codes(**select)), "playstation", "Select + R1"),
+            (p.homes(p.Codes()), "playstation", "PS + Select"),
+            (p.homes(p.Codes(hotkey=317)), "xbox", "L3 + Select"),  # another button of its own
+        ):
+            its = families.KINDS[kind]
+            its = its._replace(hot="l3") if 317 in homes else its._replace(hot="select") if 316 not in homes else its
+            self.assertEqual(p.opens(homes, its), want)
+
+    def test_where_a_stick_rests(self):
+        pad = p.Pad.__new__(p.Pad)
+        pad.ranges, pad.rests = {}, {}
+        for code, value, low, high in ((0, -300, -32768, 32767), (1, 131, 0, 255), (2, 0, 0, 255), (5, 3, 0, 1023)):
+            pad.ranges[code], pad.rests[code] = (low, high, 0), p.rest(value, low, high)
+        for code, value, want in (
+            (0, 900, 0), (0, 20000, 1), (0, -20000, 1),
+            (1, 128, 0), (1, 119, 0), (1, 255, 1), (1, 0, 1),  # a stick of a PlayStation
+            (2, 9, 0), (2, 200, 1), (5, 40, 0), (5, 1000, 1),  # triggers
+            (16, -1, 1), (16, 0, 0),
+        ):  # fmt: skip
+            self.assertEqual(bool(pad.moved(code, value)), bool(want), (code, value))
+
+    def test_calm(self):
+        """a press is meant for the panel once the controller was left alone for a second, or after three"""
+
+        def first(presses, holds=()):
+            c = seats.Calm(100)
+            return next((t for t in presses if not c.busy(100 + t, True, t in holds)), None)
+
+        often = [n / 10 for n in range(1, 50)]
+        self.assertEqual(first(often), 3.0, "in the middle of a fight")
+        self.assertEqual(first([0.2, 0.5, 1.4, 2.5]), 2.5)
+        self.assertEqual(first([1.2]), 1.2, "nobody was pressing")
+        self.assertEqual(first([1.2, 2.3], holds=(1.2,)), 2.3, "the stick was still held")
+        self.assertEqual(first([0.8, 1.6, 2.4, 3.2]), 3.2, "impatient")
+        c = seats.Calm(100)
+        self.assertTrue(c.busy(100.5, False, False))
+        self.assertFalse(c.busy(101.1, True, False), "a stick that trembles, or a button let go, is no press")
+
+    def test_without_a_controller(self):
+        for system, many, want in (
+            ("snes", None, 0),
+            ("snes", 1, 0),
+            ("ports", None, 1),
+            ("ports", 4, 0),
+            ("dos", None, 1),
+        ):
+            self.assertEqual(seats.padless(system, many), bool(want), (system, many))
+
+    def test_online(self):
+        for name, want in (
+            ("Slippi.sh", 1),
+            ("Slippi Skins.sh", 1),
+            ("20XX.sh", 1),
+            ("Brawlback.sh", 1),
+            ("Project+.sh", 0),
+            ("CloneHero.sh", 0),
+        ):
+            self.assertEqual(online.is_one("ports", "/userdata/roms/ports/" + name), bool(want), name)
+
+    def test_how_many_can_play(self):
+        for said, want in (("1", 1), ("1-4", 4), ("8+", 8), ("2-24", 24), ("", None), (None, None)):
+            self.assertEqual(seats.most(said), want, said)
+
+    def test_what_the_menu_started(self):
+        with tempfile.TemporaryDirectory() as d:
+            say = lambda text: open(d + "/game.xml", "w").write(text)
+            game = lambda rom: places.Game(5, [b"-system", b"snes", b"-rom", rom.encode()])
+            row = "<gameList><game><path>/userdata/roms/snes/A.zip</path><players>1-2</players></game></gameList>"
+            ask = lambda rom: places.picked(game(rom), d + "/game.xml")
+            self.assertEqual(ask("/userdata/roms/snes/A.zip"), ("/userdata/roms/snes/A.zip", ""), "it says nothing")
+            say(row)
+            self.assertEqual(ask("/userdata/roms/snes/A.zip"), ("/userdata/roms/snes/A.zip", "1-2"))
+            self.assertEqual(ask("/var/run/squash/A/a.sfc"), ("/userdata/roms/snes/A.zip", "1-2"), "it was packed")
+            self.assertEqual(ask("/userdata/roms/snes/B.zip"), ("/userdata/roms/snes/B.zip", ""), "the one before")
+            say("<gameList><game>")
+            self.assertEqual(ask("/userdata/roms/snes/A.zip")[1], "")
+
+    def test_the_same_start_once_more(self):
+        for more, want in (
+            ("", 1),
+            ("-netplaymode client", 0),
+            ("-autosave 0", 0),
+            ("-state_file a.state3", 0),
+            ("-autosave 1 -state_file a.state.auto", 1),
+        ):
+            words = ("emulatorlauncher -system snes -rom /r/a.sfc " + more).encode().split()
+            self.assertEqual(places.Game(5, words).plain, bool(want), more)
+
+    def test_does_the_game_wait(self):
+        for players, gone, plays, types, without, want in (
+            ("ab", "b", {2}, False, False, {2}),
+            ("ab", "b", (), False, False, ()),  # it lay on the table
+            ("ab", "ab", {1}, False, False, {1, 2}),
+            ("a", "a", (), False, False, {1}),  # the last one: nobody is left
+            ("a", "a", (), True, False, ()),  # somebody plays with the keyboard
+            ("a", "a", (), False, True, ()),  # that may be, there
+            ("a", "a", {1}, False, True, {1}),
+            ("", "", (), False, False, ()),
+        ):
+            s = seats.Seats()
+            s.of((1, {p: n for n, p in enumerate(players, 1)}))
+            its = s.change(dict.fromkeys(gone, "x"), {})
+            self.assertEqual(
+                seats.waits(set(its), s, plays, types, without), set(want), (players, gone, plays, without)
+            )
+        s = seats.Seats()
+        s.of((1, {"a": 1}))
+        s.change({"a": "x"}, {})
+        s.change({}, {"a": "x"})
+        self.assertEqual(seats.waits({1}, s, {1}, False, False), set(), "it is back already")
+
+    def test_words(self):
+        for numbers, all_, want in (
+            ((1,), 1, "Controller is off"),
+            ((2,), 2, "Controller 2 is off"),
+            ((1, 2), 2, "Controllers 1 and 2 are off"),
+            ((3, 1, 4), 4, "Controllers 1, 3 and 4 are off"),
+        ):
+            self.assertEqual(seats.words(numbers, all_), want)
+
+    def test_who_plays(self):
+        class One:
+            def __init__(self, path, pad):
+                self.pad, self.say, self.closed = pad, False, False
+
+            def touched(self):
+                if self.say is None:
+                    raise OSError
+                return self.say
+
+            def close(self):
+                self.closed = True
+
+        there, now = [("k", False), ("a", True), ("b", True)], [1000]
+        h = seats.Hands(lambda: there, One, lambda: now[0])
+        h.look()
+        self.assertTrue(h.plays("a") and h.plays("b"), "somebody has just switched them on")
+        self.assertFalse(h.types() or h.plays("x"))
+        for _ in range(20):
+            now[0] += seats.EVERY
+            h.all["a"].say = True
+            h.look()
+        self.assertTrue(h.plays("a"))
+        self.assertFalse(h.plays("b"))
+        h.all["k"].say, a = True, h.all["a"]
+        a.say = None
+        there.pop(1)
+        h.look()
+        self.assertTrue(h.types() and h.plays("a") and a.closed and "a" not in h.all, "gone, but not long ago")
+        h.rest()
+        self.assertEqual(h.all, {})
+
+    def test_the_launcher_s_players(self):
+        words = b"emulatorlauncher -p1index 0 -p1devicepath /dev/input/event7 -p1name A -p2devicepath /dev/input/event9 -system snes -emulator libretro -rom /r/a.sfc"
+        self.assertEqual(places.Game(5, words.split()).players, {"/dev/input/event7": 1, "/dev/input/event9": 2})
+        self.assertEqual(places.Game(5, b"emulatorlauncher -system snes -rom /r/a.sfc".split()).players, {})
+
+    @unittest.skipUnless(LINUX, "no /proc here")
+    def test_age(self):
+        x = subprocess.Popen(["sleep", "9"])
+        self.addCleanup(x.wait)
+        self.addCleanup(x.kill)
+        time.sleep(0.3)
+        self.assertTrue(0.2 < process.age(x.pid) < 5, process.age(x.pid))
+        self.assertEqual(process.age(0), 0)
+
+    def test_low(self):
+        for text, want in (
+            ("80%", 0),
+            ("21%", 0),
+            ("20%", 1),
+            ("5%", 1),
+            ("Low", 1),
+            ("Normal", 0),
+            ("", 0),
+            ("Critical", 1),
+        ):
+            self.assertEqual(bool(p.low(text)), bool(want), text)
 
 
 @unittest.skipUnless(PyQt5 and LINUX, "no PyQt5 here")
@@ -1380,7 +1618,7 @@ class Pictures(unittest.TestCase):
                 [sys.executable, TOP + "/quick-panel/panel.py", "--png", d], capture_output=True, text=True, timeout=60
             )
             self.assertEqual((done.returncode, done.stderr), (0, ""))
-            self.assertEqual(len(os.listdir(d)), len(q.states()) + 3)
+            self.assertEqual(len(os.listdir(d)), len(q.states()) + 4)
             code = "import sys; from PyQt5.QtGui import QImage; i = QImage(sys.argv[1]); print(i.width(), i.height(), i.pixelColor(260, 700).name(), i.pixelColor(300, 262).name())"
             said = subprocess.run(
                 [sys.executable, "-c", code, d + "/game.png"], capture_output=True, text=True

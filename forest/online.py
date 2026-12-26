@@ -26,4 +26,5 @@ FILES = SLIPPI, BRAWL_ONLINE, BRAWLBACK, PACK
 
 
 def is_one(system, rom):
-    return system == "ports" and os.path.basename(rom) in FILES
+    """also a second entry of your own beside it, such as "Slippi Skins.sh" """
+    return system == "ports" and os.path.basename(rom).startswith(tuple(f[:-3] for f in FILES))

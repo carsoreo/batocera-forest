@@ -35,6 +35,7 @@ KEYBOARD = "batocera hotkeys"  # the keyboard that presses them
 # of 0.05 seconds, and more when something holds it up in that moment, as a page may that comes up. Seconds: the page
 # comes so long after the press; if RetroArch still runs after so long, the same keys are pressed once more; for so long
 READY, AGAIN, FIRM = 0.06, 0.3, 0.25
+LEFT_ON = 6 * 60  # minutes
 RETROARCH = "/userdata/system/configs/retroarch/retroarchcustom.cfg"
 EVENT = struct.Struct("llHHi")
 # optional: a path in each line; that file is written when its game is about to quit
@@ -218,6 +219,12 @@ def game():
         return name, None
 
 
+def caption(launcher):
+    """(how long it was played, what time it is). Not what it stood still, and nothing of a game that was left on"""
+    minutes = int(process.age(launcher) - process.stood(launcher)) // 60
+    return settings.long(minutes) if 1 <= minutes < LEFT_ON else "", settings.clock(time.localtime())
+
+
 class Scene:
     """the page. small: 0 the picture fills the screen, 1 it is the card; dark: how much of its light has gone; t:
     seconds since "Closing" came; off: how far it has gone out"""
@@ -235,8 +242,9 @@ class Scene:
         self.lines = self.split()
         self.line = below + 254 * u
         self.said = self.below = QtCore.QRect(0, self.room.bottom() + 1, w, h - self.room.bottom() - 1)
-        self.closing = None
-        self.words = self.room.united(self.said)
+        self.closing, self.under = None, ()
+        self.caption = QtCore.QRect(int(x + 4 * u), int(below + 28 * u), int(cw - 8 * u), int(40 * u))
+        self.words = self.room.united(self.said).united(self.caption)
 
     def write(self, style):
         """in which letters it says Closing. They are made at the press, in the colour that is set then"""
@@ -244,6 +252,11 @@ class Scene:
 
         self.closing = letters_out.make(style, self.w, self.h, self.line, LETTERS)
         self.said = self.closing.area & self.below
+
+    def free(self):
+        """is there room beside the name for the caption, as under a photograph: how long it was played, and the time?"""
+        wide = max(map(self.Gui.QFontMetricsF(self.font).horizontalAdvance, self.lines.split("\n")))
+        return bool(self.logo) or wide < self.caption.width() - 2 * 230 * self.unit * settings.larger()
 
     def split(self):
         """the name where there is no logo: on one line, or a smaller one on two. A third is not needed for any name
@@ -316,6 +329,10 @@ class Scene:
             p.setFont(self.font)
             p.setPen(Gui.QColor(look.CREAM))
             p.drawText(self.room, int(Qt.AlignCenter), self.lines)
+        p.setFont(qt.font(int(look.SMALL * u * settings.larger())))
+        p.setPen(Gui.QColor(look.DIM))
+        for words, side in zip(self.under if self.free() else (), (Qt.AlignLeft, Qt.AlignRight)):
+            p.drawText(self.caption, int(side | Qt.AlignVCenter), words)
         # only there is it painted anew
         if self.closing:
             p.setClipRect(self.said)
@@ -356,6 +373,7 @@ def png(target, source=None, name="Super Mario World", sign=None, dark=0, off=0,
     out = QtGui.QImage(w, h, QtGui.QImage.Format_RGB32)
     p = QtGui.QPainter(out)
     scene.write(style)
+    scene.under = ("1 h 12 min", "10:41 PM") if name else ()
     scene.paint(p, 1, float(dark), float(t))
     if float(off):
         scene.paint(p, 1, float(dark), float(t), float(off))
@@ -388,7 +406,7 @@ def main(launcher, rom=""):
             super().__init__()
             self.setCursor(QtCore.Qt.BlankCursor)
             self.way, self.x, self.asked, self.state, self.shade, self.beat = None, Screen(), 0, (True, False), 0.0, 0
-            self.second = Second()
+            self.second, self.under = Second(), ()
             g = app.primaryScreen().geometry()
             self.fit(g.width(), g.height(), None)
             self.clock = QtCore.QTimer(self)
@@ -409,6 +427,7 @@ def main(launcher, rom=""):
             picture = screen.grabWindow(0)
             look.refresh()
             letters.over(rom)
+            self.under = caption(launcher)
             self.fit(g.width(), g.height(), picture)
             self.shade = 0.0
             self.way = Way(time.monotonic())
@@ -426,6 +445,7 @@ def main(launcher, rom=""):
             if picture:
                 scene.picture, scene.good, self.area = picture, None, (w, h)
                 scene.write(style)
+                scene.under = self.under
                 self.setGeometry(0, 0, w, h)
 
         def say(self, what):

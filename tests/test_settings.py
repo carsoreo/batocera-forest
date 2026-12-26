@@ -65,6 +65,17 @@ class File(Box):
             # what is shown can be typed
             self.assertEqual(s.meant(name, s.shown(one.default)), one.default, name)
 
+    def test_how_long(self):
+        for minutes, want in (
+            (0, "0 min"),
+            (51, "51 min"),
+            (60, "1 h"),
+            (79, "1 h 19 min"),
+            (599, "9 h 59 min"),
+            (641, "10 h"),
+        ):
+            self.assertEqual(s.long(minutes), want)
+
     def test_the_docs_have_them_all(self):
         with open(os.path.join(TOP, "docs", "features.md"), encoding="utf-8") as f:
             rows = {

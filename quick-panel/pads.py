@@ -17,6 +17,7 @@ try:
 except ImportError:
     fcntl = None  # Windows, where only the tests run
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from forest.look import LOW  # noqa: E402
 from forest.pads import TABLES, Codes, codes  # noqa: E402
 
 HOME, MINUS, RB, A, B, START = 316, 314, 311, 304, 305, 315
@@ -41,6 +42,13 @@ def homes(its, has_home=False, played=False):
     if its.hotkey == its.minus and None not in (its.minus, its.r1) and not played:
         out[its.minus] = False, {its.r1: "panel"}
     return out
+
+
+def opens(homes, kind):
+    """what opens the panel, as it is printed on this controller: "Home + Minus". kind: one of families.KINDS"""
+    own = next((code for code, (its_own, _) in homes.items() if its_own), None)
+    first = kind.printed["select"] if own is None else kind.printed["home"] if own == HOME else kind.home
+    return " + ".join(w[:1].upper() + w[1:] for w in (first, kind.printed["r1" if own is None else "select"]))
 
 
 class Combo:
@@ -143,6 +151,13 @@ def owed(before, after, now, presses=True, homes=(HOME,)):
     return out
 
 
+def rest(value, low, high):
+    """where a stick or a trigger is when nobody touches it: in the middle, or at its end. value: where it is as the
+    controller comes on. A stick may count from 0, as those of a PlayStation do"""
+    middle = (low + high) / 2
+    return middle if low < 0 or abs(value - middle) < abs(value - low) else low
+
+
 class Pad:
     """one pad; OSError when it has gone to sleep"""
 
@@ -153,11 +168,12 @@ class Pad:
             if not self.has(KEY, its.start) or not its.known and not (self.has(KEY, its.ok) and self.has(ABS, 0)):
                 raise ValueError(path)
             self.name = self._name()
-            self.ranges = {}
+            self.ranges, self.rests = {}, {}
             for code in range(18):
                 # low, high, noise
                 if self.has(ABS, code):
-                    self.ranges[code] = self._abs(code)[1:4]
+                    value, low, high, noise = self._abs(code)[:4]
+                    self.ranges[code], self.rests[code] = (low, high, noise), rest(value, low, high)
         except BaseException:
             os.close(self.fd)
             raise
@@ -275,8 +291,12 @@ class Pad:
         if code in HAT:
             return value != 0
         low, high, _ = self.ranges.get(code, (-1, 1, 0))
-        rest = low if low >= 0 else (low + high) / 2
-        return abs(value - rest) > (high - rest) / 2
+        at = self.rests.get(code, (low + high) / 2)
+        return abs(value - at) > (high - at) / 2
+
+    def ways(self):
+        """{code: where it is} of the d-pad and the left stick"""
+        return {code: self._abs(code)[0] for code in (*HAT, *STICK) if code in self.ranges}
 
     def battery(self):
         return battery(os.path.basename(self.path))
@@ -294,6 +314,11 @@ def battery(event, sys="/sys/class/input"):
             if text and text != "Unknown":
                 return form % text
     return ""
+
+
+def low(battery):
+    """is it time to charge it? battery: as battery() says it"""
+    return battery in ("Low", "Critical") or battery[:-1].isdigit() and int(battery[:-1]) <= LOW
 
 
 def number(path):

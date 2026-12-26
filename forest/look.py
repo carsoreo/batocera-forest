@@ -7,6 +7,9 @@ from . import accent
 BG, PANEL, LINE = accent.PAGE, accent.CARD, "#2A2D2B"  # page, card, thin edge
 CREAM, DIM = accent.CREAM, "#B9B7AF"  # text, quieter text
 
+# percent of a battery, and its colour from there on: amber on every page, whatever the accent is
+LOW, WARN = 20, "#E0A458"
+
 # px at 1080p: the one word of a page of its own, such as Starting and Closing
 WORD = 40
 # and the smallest text: what says more about a title, and what a button does. Less cannot be read from a sofa

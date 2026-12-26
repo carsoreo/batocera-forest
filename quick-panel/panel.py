@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The quick panel: home with minus on the pad, in a game, in the games menu and over Kodi.
+"""The quick panel: home with minus on the pad, in a game, in the games menu and over Kodi. Over a game it comes by itself when the
+controller of somebody who plays goes off.
 
 panel.py                  wait for the pad; started by the service
 panel.py --png <folder>   draw every state to pictures, no screen needed
@@ -15,9 +16,10 @@ from typing import NamedTuple
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(HERE))
 sys.path.append(HERE)
-from forest import accent, families, look, motion, pads as known, process, qt, settings, x11  # noqa: E402
+from forest import accent, families, look, motion, pads as known, process, qt, settings, touch, x11  # noqa: E402
 import pads  # noqa: E402
 import places  # noqa: E402
+import seats  # noqa: E402
 
 LOCK = "/var/run/quick-panel.lock"
 REPEAT, AGAIN = 0.35, 0.09  # a held direction: the first repeat, the next ones
@@ -108,6 +110,7 @@ class Row(NamedTuple):
     group: int = 0
     value: object = ""
     live: bool = True
+    low: bool = False  # a battery that will not last
 
 
 class Page(NamedTuple):
@@ -139,6 +142,9 @@ class Facts:
         online=False,
         kodi=True,
         letters=None,
+        seated=0,
+        joins=0,
+        keeps=False,
     ):
         self.place, self.name, self.keys, self.card, self.held, self.volume = place, name, keys, card, held, volume
         self.minutes, self.chosen, self.choices, self.kodi_sleep, self.surprise = (
@@ -154,12 +160,17 @@ class Facts:
         self.kodi, self.letters = kodi, letters or families.XBOX
         # a game of the list Online: nothing to resume, and it has its own saved states
         self.online = online
+        # how many play, and the numbers of those whose controllers are off
+        self.seated, self.lost = seated, ()
+        # how many would play if the game was started again, 0 when nobody is late; is it saved then, and goes on?
+        self.joins, self.keeps = joins, keeps
 
 
 # what cannot be taken back
 ASKS = {
     "load": ("Load?", "Load"),
     "quit": ("Quit?", "Quit Game"),
+    "join": ("Restart Game?", "Restart"),
     "restart": ("Restart?", "Restart"),
     "off": ("Turn Off?", "Turn Off"),
 }
@@ -186,6 +197,8 @@ class Panel:
         add = lambda *a, **k: rows.append(Row(*a, **k))
         if f.place == "game" and not f.online:
             add("resume", "Resume", "resume")
+            if f.joins:
+                add("join", "Restart with %s" % ("%d Players" % f.joins if f.joins > 1 else "Controller"), "pads")
             if "save_state" in f.keys:
                 add("save", "Save", "save")
             if f.card:
@@ -214,7 +227,7 @@ class Panel:
         else:
             add("restart", "Restart", "restart", 3)
             add("off", "Turn Off", "off", 3)
-        title = {"game": f.name, "menu": "Games", "kodi": "Kodi"}[f.place]
+        title = {"game": seats.words(f.lost, f.seated) if f.lost else f.name, "menu": "Games", "kodi": "Kodi"}[f.place]
         return Page(
             title,
             " \u00b7 ".join(w for w in ("Paused" if f.held else "", f.clock) if w),
@@ -224,6 +237,9 @@ class Panel:
 
     def page(self):
         one = self.rows_and_all()
+        if self.facts.lost and not self.facts.players:
+            # nobody is there to press anything else
+            one = one._replace(hints=(("home", "Turn on"),))
         return one._replace(hints=tuple((self.facts.letters[place], does) for place, does in one.hints))
 
     def rows_and_all(self):
@@ -237,13 +253,32 @@ class Panel:
                 rows.append(Row("minutes", "Off", "cancel"))
             return Page("Sleep Timer", f.ends, rows)
         if self.where == "pads":
-            rows = [Row("pad", name, str(n), 0, battery) for n, (_, name, battery) in enumerate(f.players, 1)]
+            rows = [
+                Row("pad", name, str(n), 0, battery, low=pads.low(battery))
+                for n, (_, name, battery) in enumerate(f.players, 1)
+            ]
             rows += [Row("pad", "Off", str(n), live=False) for n in range(len(rows) + 1, 5)]
             return Page("Controllers", "", rows, (("east", "Back"),))
         if self.where in ASKS:
             title, label = ASKS[self.where]
-            return Page(title, "", [Row("yes", label, self.where), Row("no", "Cancel", "cancel")])
+            sub = ("Continues from here" if f.keeps else "Unsaved progress is lost") if self.where == "join" else ""
+            return Page(
+                title,
+                sub,
+                [Row("yes", label, "restart" if self.where == "join" else self.where), Row("no", "Cancel", "cancel")],
+            )
         return self.main()
+
+    def lies(self):
+        """the key of the row that the pill is on, on the first page"""
+        rows = self.main().rows
+        return rows[min(self.stack[0][1], len(rows) - 1)].key if rows else ""
+
+    def stay(self, key):
+        """on that row, wherever it is now: rows come and go with the controllers"""
+        self.stack[0][1] = next((i for i, r in enumerate(self.main().rows) if r.key == key), 0)
+        if self.where == "join" and not self.facts.joins:
+            self.stack.pop()
 
     def pill(self):
         """the row the pill is on; among the controllers it is the pad that was pressed last"""
@@ -348,6 +383,10 @@ def build(app):
         def __init__(self):
             super().__init__()
             self.pads, self.ears = pads.Pads(), {}
+            # who plays; whose controller has just gone, and who of them was playing; for whom the panel is open
+            self.hands, self.seats = seats.Hands(), seats.Seats()
+            self.left, self.missing, self.played, self.off = [], set(), set(), set()
+            self.quits, self.typed = -seats.QUITS, None
             self.panel = self.hold = self.volume = self.game = None
             self.phase, self.after, self.picture = "off", None, None
             self.ending, self.pill, self.glide = False, None, None
@@ -359,7 +398,7 @@ def build(app):
             self.clean, self.still = None, False
             self.window, self.sheet = Over(self.paint), Over(self.paint_card)
             self.card = Over(lambda q: draw.notice(q, *self.words))
-            self.words = ("", "")
+            self.words = ("", "", "sleep")  # the last one is the picture, and whose notice it is
             self.sleep = sleep_timer()
             self.timer = self.sleep.Timer() if self.sleep else None
 
@@ -373,6 +412,8 @@ def build(app):
             self.frames, self.second = clock(self.frame, exact=True), clock(self.look)
             self.again, self.alone = clock(self.repeat, True, True), clock(self.waited, True, True)
             self.nap, self.rest, self.scan = clock(self.slept, True), clock(self.idle, True), clock(self.found, True)
+            self.touches, self.miss = clock(lambda: self.hands.look()), clock(self.missed, True)
+            self.tells, self.told = clock(self.tell, True), clock(self.untell, True)
             self.held = None  # the direction that is held
             self.watch = QtCore.QFileSystemWatcher([pads.INPUT], self)
             self.watch.directoryChanged.connect(lambda _: self.scan.start(200))
@@ -397,15 +438,108 @@ def build(app):
             for pad in gone:
                 self.forget(pad)
             for pad in new:
+                pad.calm = seats.Calm(now()) if self.phase == "open" else None
                 ear = self.ears[pad] = QtCore.QSocketNotifier(pad.fd, QtCore.QSocketNotifier.Read, self)
                 ear.activated.connect(lambda _, p=pad: self.heard(p))
                 if self.phase == "open":
                     self.take(pad)
                 elif self.warns():
                     pad.listen("keys")
+            gone, self.left = self.left, []
+            if new or gone:
+                self.seat(*({p.path: p.name for p in some if "gamecube" not in p.name.lower()} for some in (gone, new)))
             if (new or gone) and self.panel:
                 self.panel.facts.players = self.players()
+                self.fresh()
                 self.window.update()
+
+        def seat(self, gone, new):
+            """who has lost a controller in the middle of a game, and who has one again. An adapter for GameCube
+            controllers is not one: a game takes it to itself"""
+            if not len(self.pads):
+                self.touches.stop()
+            elif not self.touches.isActive():
+                self.touches.start(seats.EVERY * 1000)
+            place, game = places.look()
+            if place == "game":
+                self.seats.of((game.pid, game.players))
+                its = self.seats.change(gone, new)
+                self.missing |= set(its)
+                self.played |= {n for n, path in its.items() if self.hands.plays(path)}
+                if its:
+                    self.miss.start(ms(seats.BLINK))
+                if any(path not in self.seats.at for path in new):
+                    self.tells.start(ms(max(seats.BLINK, seats.JOINS - process.age(game.pid))))
+            self.hands.look() if len(self.pads) else self.hands.rest()
+
+        def missed(self):
+            """it is still away: does the game wait for it?"""
+            if self.phase == "closing":
+                self.miss.start(300)
+                return
+            numbers, played, self.missing, self.played = self.missing, self.played, set(), set()
+            place, game = places.look()
+            if (
+                place != "game"
+                or settings.get("controller_off") != "pause"
+                or process.off("quick-panel")
+                or self.ending
+                or now() - self.quits < seats.QUITS
+                or process.age(game.pid) < seats.STARTS
+                or not places.can_wait(game)
+            ):
+                return
+            self.off |= seats.waits(numbers, self.seats, played, self.hands.types(), self.padless(game))
+            if self.off and self.phase == "open" and self.only_card:
+                # the controls, straight from the game: nobody would see what has happened
+                off = set(self.off)
+                self.close(lambda: (self.off.update(off), self.open("lost")))
+            elif self.off and self.phase == "open":
+                self.fresh()
+                self.window.update()
+            elif self.off:
+                self.open("lost")
+
+        # ---- somebody who is late
+
+        def late(self, game):
+            """[controllers] that came on after the game was started: it does not know them. Empty when there is no way in:
+            it cannot be started again as it was, or no more can play"""
+            if game:
+                self.seats.of((game.pid, game.players))
+            if (
+                not game
+                or not game.plain
+                or not game.players
+                or self.padless(game)
+                or not places.can_wait(game)
+                or "exit" not in places.knows()[1]
+                or len(self.seats.at) >= self.most(game)
+            ):
+                return []
+            return [p for p in self.pads if p.path not in self.seats.at and "gamecube" not in p.name.lower()]
+
+        def padless(self, game):
+            return seats.padless(game.system, seats.most(places.picked(game)[1]))
+
+        def most(self, game):
+            return seats.most(places.picked(game)[1]) or seats.MOST
+
+        def tell(self):
+            place, game = places.look()
+            late = self.late(game) if place == "game" and now() - self.quits >= seats.QUITS else []
+            # nobody covers the sleep timer's notice; with the panel open its row says it
+            if not late or self.phase != "off" or self.ending or self.warns() or process.off("quick-panel"):
+                return
+            keys = pads.opens(late[0].homes, known.kind(first=os.path.basename(late[0].path)))
+            self.words = "Controller %d can join" % (len(self.seats.at) + 1), keys + ", then Restart", "pads"
+            self.show_notice()
+            self.told.start(ms(seats.TOLD))
+
+        def untell(self):
+            if self.words[2] == "pads" and self.card.isVisible() and self.note.phase != "out":
+                self.note.go(now())
+                self.move()
 
         def forget(self, pad):
             ear = self.ears.pop(pad, None)
@@ -413,6 +547,7 @@ def build(app):
                 ear.setEnabled(False)
                 ear.deleteLater()
                 pad.close()
+                self.left.append(pad)
             self.pads.all.pop(pad.path, None)
             # its release never comes
             if self.held and self.held[1] is pad:
@@ -423,6 +558,8 @@ def build(app):
             try:
                 pad.grab()
                 pad.buttons = pads.Buttons(pad.down(), pad.codes, pad.homes)
+                for code, value in pad.ways().items():
+                    pad.buttons.feed(pads.ABS, code, value, *pad.ranges[code][:2])
             except OSError:
                 self.forget(pad)
 
@@ -452,7 +589,14 @@ def build(app):
                         pad.buttons.old.add(code)
                         continue
                 if self.phase == "open":
-                    said = pad.buttons.feed(kind, code, value, *pad.ranges.get(code, (-32768, 32767, 0))[:2])
+                    b = pad.buttons
+                    holds = pad.calm and bool(b.old or any(b.held.values()))
+                    said = b.feed(kind, code, value, *pad.ranges.get(code, (-32768, 32767, 0))[:2])
+                    acts = kind == pads.KEY and value == 1 or kind == pads.ABS and pad.moved(code, value)
+                    if pad.calm and pad.calm.busy(now(), acts, holds):
+                        continue
+                    if acts:
+                        pad.calm = None
                     if said:
                         self.pressed(*said, pad)
                 elif self.phase == "off" and not self.ending:
@@ -465,6 +609,8 @@ def build(app):
                 code, value = 0, 1
             elif kind != pads.KEY or value == 2:
                 return
+            if code == pad.codes.start and value and pad.combo.home is not None:
+                self.quits = now()
             if code in pad.homes and value and process.off("quick-panel"):
                 pad.combo.reset(code)
                 return
@@ -530,27 +676,37 @@ def build(app):
 
         # ---- open and close
 
-        def open(self, what, pad):
+        def open(self, what, pad=None):
+            """what: "panel", "card" for the controls straight away, or "lost": a controller has gone off, and nobody has
+            pressed anything"""
             place, self.game = places.look() if not self.leaving else (None, None)  # Kodi is on its way
             # over there Kodi's own counts
             if place == "kodi" and self.timer:
                 self.timer.set(0, now())
                 self.arrange()
             look.refresh()
-            if not place:
-                pad.combo.reset(pad.combo.home)
-                self.free(pad, False)
+            if place == "game":
+                self.seats.of((self.game.pid, self.game.players))
+            hold = places.Hold(self.game) if what == "lost" and place == "game" else None
+            if not place or what == "lost" and not (hold and hold.held):
+                self.game = None
+                self.off.clear()
+                if pad:
+                    pad.combo.reset(pad.combo.home)
+                    self.free(pad, False)
                 return
             # should it hang from here on, in the menu or over Kodi, nobody else would free the pads
             self.guard(HANGS)
             for each in list(self.pads):
                 self.take(each)
-            self.hold = places.Hold(self.game) if self.game else None
+            self.untell()
+            self.hold = hold or (places.Hold(self.game) if self.game else None)
+            self.typed = None
             self.volume = places.Volume(place == "kodi")
             found = controls(self.game) if self.game else None
             # the one that has opened it
             surprise = os.access(places.SURPRISE, os.X_OK)
-            self.held_one = known.kind(first=os.path.basename(pad.path))
+            self.held_one = known.kind(first=os.path.basename(pad.path) if pad else "")
             self.panel = Panel(
                 Facts(
                     place,
@@ -564,8 +720,11 @@ def build(app):
                     kodi_sleep=self.kodi_sleep() if place == "kodi" else "",
                     kodi=place != "menu" or places.kodi_opens(),
                     letters=self.held_one.printed,
+                    seated=self.seats.all,
+                    keeps=bool(self.game) and places.saving() == "quit",
                 )
             )
+            self.opened = now()
             self.phase, self.after, self.only_card, self.found_card, self.on_page = (
                 "open",
                 None,
@@ -575,6 +734,10 @@ def build(app):
             )
             self.picture = None
             self.fresh()
+            self.panel.stack[0][1] = 0  # only now are all rows there
+            # who is late has only one thing to do here
+            if self.panel.facts.joins and pad and pad.path not in self.seats.at:
+                self.panel.stack[0][1] = next(i for i, r in enumerate(self.panel.main().rows) if r.key == "join")
             self.pill, self.glide = self.panel.pill(), None
             area = app.primaryScreen().geometry()
             self.area = area
@@ -599,6 +762,9 @@ def build(app):
             self.window.raise_()
             self.slide.start(now())
             self.move()
+            # it is there from now on: what comes in first may still have been meant for the game
+            for each in self.pads if what == "lost" else ():
+                each.calm = seats.Calm(now())
 
         def kodi_sleep(self):
             text = places.kodi_timer()
@@ -606,7 +772,10 @@ def build(app):
 
         def fresh(self):
             """the facts that change while it is open"""
-            f = self.panel.facts
+            f, row = self.panel.facts, self.panel.lies()
+            f.lost = tuple(sorted(self.off & set(self.seats.free)))
+            late = len(self.late(self.game))
+            f.joins = late and min(late + len(self.seats.at), self.most(self.game))
             f.clock = time_of_day()
             f.volume = self.volume.level
             f.choices = ()
@@ -616,6 +785,9 @@ def build(app):
             if on:
                 f.choices, f.minutes, f.chosen = self.sleep.CHOICES, self.timer.left(now()), self.timer.chosen
                 f.ends = self.sleep.ends(time_of_day(time.time() + self.timer.at - now())) if self.timer.at else ""
+            self.panel.stay(row)
+            if self.panel.pill() != self.pill and not self.glide:
+                self.pill = self.panel.pill()
 
         def close(self, after=None):
             """the game goes on at once, the pads go back when the last button is up. A controls picture goes first,
@@ -626,6 +798,9 @@ def build(app):
             self.held = None
             self.again.stop()
             self.rest.stop()
+            if self.typed:
+                self.typed.close()
+                self.typed = None
             self.volume.keep()
             if self.hold:
                 self.hold.go()
@@ -636,6 +811,7 @@ def build(app):
             self.phase, after, self.after = "off", self.after, None
             self.second.stop()
             self.panel = self.hold = self.game = self.picture = self.clean = None
+            self.off.clear()
             for pad in list(self.pads):
                 try:
                     down = pad.down()
@@ -713,7 +889,12 @@ def build(app):
                 return
             self.guard(HANGS)
             alive = self.game.there() if self.game else places.look()[0] == self.panel.facts.place
-            if not alive or (self.hold and not self.hold.beat()):
+            # a key of the keyboard lets the game go on, too, when it stands still because of a controller. Not one that
+            # was meant for the game
+            if (self.off or not len(self.pads)) and not self.typed:
+                self.typed = touch.Keys()
+            typed = self.typed and self.typed.pressed() and now() - self.opened > 2 * seats.CALMS
+            if not alive or (self.hold and not self.hold.beat()) or typed:
                 self.close()
                 return
             was = self.panel.page()
@@ -780,6 +961,7 @@ def build(app):
                 self.show_card()
             elif what in ("save", "yes-load", "yes-quit"):
                 # the game has to run again to hear it
+                self.quits = now() if what == "yes-quit" else self.quits
                 self.close()
                 later(
                     300,
@@ -787,6 +969,11 @@ def build(app):
                         {"save": "save_state", "yes-load": "restore_state", "yes-quit": "exit"}[what]
                     ),
                 )
+            elif what == "yes-join":
+                game, rom = self.game, places.picked(self.game)[0]
+                self.quits = now()
+                self.close()
+                later(300, lambda: (places.hotkey("exit"), self.quitting(game, now(), lambda: self.anew(rom, now()))))
             elif what == "kodi-sleep":
                 self.close(lambda: places.builtin("RunPlugin(plugin://plugin.video.fenlight/?mode=sleep_timer)"))
             elif what == "games":
@@ -798,6 +985,14 @@ def build(app):
             elif what.startswith("yes-"):
                 kodi = self.panel.facts.place == "kodi"
                 self.close(lambda: places.power(what[4:], kodi))
+
+        def anew(self, rom, since):
+            """the game has ended: once more, now with everybody. The menu needs a moment to see the controllers"""
+            if places.menu_free():
+                self.quits = -seats.QUITS
+                later(700, lambda: places.menu_free() and places.launch(rom))
+            elif now() - since < 10:
+                later(300, lambda: self.anew(rom, since))
 
         def open_kodi(self):
             """as a person does it: back out of whatever is open, then the first line of the menu's main menu. Only the
@@ -959,7 +1154,7 @@ def build(app):
                 self.timer.set(0, now())
                 what = None
             if what == "warn":
-                self.words = self.sleep.words(place == "game" and bool(places.saving()))
+                self.words = *self.sleep.words(place == "game" and bool(places.saving())), "sleep"
                 self.show_notice()
             elif what == "end":
                 self.hide_notice()
@@ -967,8 +1162,8 @@ def build(app):
             self.arrange()
 
         def warns(self):
-            """is the notice up? Not on its way out: a press then is a press like any other"""
-            return self.card.isVisible() and self.note.phase != "out"
+            """is the notice of the sleep timer up? Not on its way out: a press then is a press like any other"""
+            return self.words[2] == "sleep" and self.card.isVisible() and self.note.phase != "out"
 
         def show_notice(self):
             look.refresh()
@@ -985,7 +1180,7 @@ def build(app):
             self.card.update()
             self.note.start(now())
             self.move()
-            for pad in list(self.pads):
+            for pad in list(self.pads) if self.warns() else ():
                 if not pad.grabbed:
                     self.listen(pad, "keys")
 
@@ -1020,16 +1215,19 @@ def build(app):
             saves = places.saving() == "key"
             if saves:
                 later(1000, lambda: places.hotkey("save_state"))
-            later(4000 if saves else 1000, lambda: (places.hotkey("exit"), self.quitting(game, now())))
+            later(
+                4000 if saves else 1000,
+                lambda: (places.hotkey("exit"), self.quitting(game, now(), lambda: later(2000, self.turn_off))),
+            )
 
-        def quitting(self, game, since):
+        def quitting(self, game, since, then):
             if game.there() and now() - since < 20:
                 # it did not hear the key
                 if 10 < now() - since < 11:
                     places.tell(places.family(game.pid), signal.SIGTERM)
-                later(1000, lambda: self.quitting(game, since))
+                later(1000, lambda: self.quitting(game, since, then))
             else:
-                later(2000, self.turn_off)
+                then()
 
         def turn_off(self):
             self.ending = False
@@ -1045,22 +1243,28 @@ def build(app):
 def states():
     """(name, page, focus) of everything that can be seen"""
 
-    def make(*presses, **facts):
+    def make(*presses, gone=(), **facts):
         p = Panel(Facts(**{"clock": "10:41 PM", "volume": 40, "choices": (15, 30, 60), **facts}))
+        p.facts.lost = gone
         for name in presses:
             p.press(name, pad="b")
         return p.page(), p.pill()
 
+    two = [("a", "8BitDo Ultimate 2C", ""), ("b", "8BitDo Ultimate 2C", "")]
     all_ = {"save_state", "restore_state", "exit"}
     game = dict(place="game", name="Super Metroid", keys=all_, card=True, held=True)
     menu = dict(place="menu", surprise=True)
     kodi = dict(place="kodi", volume=75)
-    two = [("a", "8BitDo Ultimate 2C", ""), ("b", "8BitDo Ultimate 2C", "")]
     down = lambda n: ("down",) * n
     return [
         ("game", *make(**game)),
         ("game-volume", *make(*down(3), minutes=23, chosen=30, **game)),
         ("game-long-name", *make(**{**game, "name": places.title("Legend of Zelda, The - The Wind Waker (USA).gcz")})),
+        ("game-controller-off", *make(gone=(2,), players=two[:1], seated=2, **game)),
+        ("game-all-off", *make(gone=(1,), seated=1, **game)),
+        ("game-late", *make("down", players=two, seated=1, joins=2, **game)),
+        ("join", *make("down", "ok", players=two, seated=1, joins=2, **game)),
+        ("join-goes-on", *make("down", "ok", players=two, seated=1, joins=2, keeps=True, **game)),
         ("game-no-states", *make(**{**game, "name": "Mario Kart DS", "keys": {"exit"}, "card": False})),
         ("online", *make(**{**game, "name": "Slippi", "card": False, "held": False, "online": True})),
         ("load", *make("up", "up", "ok", **game)),
@@ -1103,8 +1307,11 @@ def pictures(folder):
     sys.path.append(os.path.join(os.path.dirname(HERE), "sleep-timer"))
     import timer  # noqa: E702
 
-    notes = [draw.picture(*draw.NOTICE, lambda q: draw.notice(q, *timer.words(saves))) for saves in (True, False)]
-    for img, name in zip(notes, ("notice-saves", "notice")):
+    says = [(*timer.words(saves), "sleep") for saves in (True, False)] + [
+        ("Controller 2 can join", "Home + minus, then Restart", "pads")
+    ]
+    notes = [draw.picture(*draw.NOTICE, lambda q, words=words: draw.notice(q, *words)) for words in says]
+    for img, name in zip(notes, ("notice-saves", "notice", "notice-late")):
         img.save("%s/%s.png" % (folder, name))
     across = 5
     gap = 24

@@ -98,10 +98,10 @@ show, is there.
 
 `game-close`
 
-![The last picture of the game as a card, growing dark, with its logo and the word Closing](img/game-close.jpg)
+![The last picture of the game as a card, growing dark, with its logo, the word Closing, how long it was played and what time it is](img/game-close.jpg)
 
 At the press that quits a game, its last picture shrinks to a card with the game's logo and "Closing", and grows dark while the
-emulator saves and closes. When the menu is there it goes out like an old TV: a line, a point, gone. Without a logo that can be read on the dark page it shows the name. It starts a few seconds after the game, sleeps until that
+emulator saves and closes. Under it stand how long you have played, without the time in which the [quick panel](#quick-panel) held the game, and what time it is; the first only from one minute to six hours, as a game that runs longer was probably left on, and neither beside a long name that stands there in place of a logo. When the menu is there it goes out like an old TV: a line, a point, gone. Without a logo that can be read on the dark page it shows the name. It starts a few seconds after the game, sleeps until that
 press and costs next to nothing while you play (some memory, and a look every 5 seconds). It listens to Batocera's own hotkeys, so it works with every emulator that quits by keys. A game that
 quits another way, or right after its start, ends as before, unless it writes a file that is named in `/userdata/system/game-close/quit-files`. If the
 game stays, for example because the emulator asks something, the picture grows back after 10 seconds. RetroArch can miss a quick press: if it still runs a moment later, the page presses the same keys once more (not with `quit_press_twice`).
@@ -180,6 +180,9 @@ each up to 30 seconds in a frame, over a dark and blurred copy of itself, with t
 - **Every shape of picture fills the screen:** the text reaches up to the frame and grows with the room beside it
 - Every third game is one that you have played, if there are any. The others: a console first, then a game of it, so no console takes over
 - From 23:00 to 7:00 the pictures are darker (`night` in the [settings](#settings)). Every ten games everything moves a little, so no letter stands in one place all night
+- **It rests when nobody looks:** after four hours without a press there are no more videos, only the clock, dim, on black, and every five minutes in another place
+  (`screensaver_rest` in the [settings](#settings)). With [batocera-phone-remote](https://github.com/carsoreo/batocera-phone-remote) 1.0.2 or newer, and a TV that it knows, also while the TV is
+  off; the videos go on within a minute after it comes on. A box beside a TV that is off does next to nothing then
 - The weather stands beside the date if a program of yours writes it into `/userdata/screensaver/weather.txt`, such as `65°F · Rain`: nothing here does. After three hours without news it goes
 - No sound. Hidden games and consoles are left out. If no console that is shown has a video or a picture, as when you hide them all and show only lists, it shows the games of your lists
 
@@ -338,6 +341,28 @@ games, and Kodi's own over Kodi. Over Kodi, Sleep Timer opens the one of the add
 within 5 seconds. Kodi in the panel opens it through the menu's own main menu; a page with Kodi's name covers the way
 there. Kodi is chosen only when the main menu is seen, by the lit line that `menu-theme` colours: without that feature, or with `kodi.enabled=0`, the row is not there.
 
+### When a controller goes off
+
+![µCity stands still twice: the panel says Controller 2 is off, and it has the row Restart with 2 Players](img/controllers-in-a-game.jpg)
+
+An empty battery, a cable, or a controller that went to sleep: the game stands still, and the panel says "Controller 2 is off". Turn it on again, or another one of the same kind, and choose Resume.
+Whoever still has one can go on without; so does any key of a keyboard. Presses count once the controller was left alone for a second: they were meant for the game.
+
+- Only for controllers that are in the game, and only if somebody has touched them in the last 4 minutes. One that lies on the table goes to sleep, and nothing happens
+- The last one counts always, but not when somebody plays with the keyboard, and in Ports, DOS, Windows and ScummVM only for a game with a number of players in the menu's list. So a game also waits when the TV was switched off and the box was not
+- Not where the panel cannot hold a game (Steam, Moonlight, games over the network), not in the first 20 seconds, and not for an adapter for GameCube controllers, which a game may take to itself
+- RetroArch, PCSX2, PPSSPP and Dolphin take the controller back by themselves. `forest set controller_off "play on"` leaves the game alone
+
+### When somebody is late
+
+The emulators are told who plays when the game starts, and a controller that comes on later does nothing in it. If the game is for more players than there are, a notice says "Controller 2 can join", and the
+panel has a row for it: Restart with 2 Players. Opened with that controller, it is chosen already. The game quits and starts again with everybody, after 4 seconds or so on a small PC.
+
+- Where quitting saves by itself (RetroArch, with `autosave` on for that console), it continues from the same spot. Otherwise it starts anew, and the panel says so before
+- A game of the list Party Games stays [unlocked](#party-games-unlocked)
+- How many can play is what the menu's scraper has found; without that it counts as 4
+- Not for Steam, Moonlight and games over the network, in Ports, DOS, Windows and ScummVM only with a number of players in the menu's list, and not for a game that was started without a controller, from a chosen saved state or with "New game"
+
 ## Sleep timer
 
 `sleep-timer`
@@ -429,8 +454,10 @@ With `menu-theme` most of them are in Batocera's own menu too, without a keyboar
 | `starting` | `2` | the seconds for which the page with Starting is seen at least when a game starts; `0`: no such page. See [The way in](#the-way-in) |
 | `season_letters` | `on` | snow around Christmas, fireworks at New Year and a pumpkin in October among the `random` letters, or `off` |
 | `controls_button` | `auto` | does home + RB show the controls? `on` or `off`. auto: not when Batocera's translation of games is on |
+| `controller_off` | `pause` | when a controller goes off in a game: `pause` it, or `play on`. See [Quick panel](#quick-panel) |
 | `sleep_then` | `stay` | when the sleep timer ends the box stays on, in the menu, or turns `off` |
 | `night` | `23-7` | the hours in which the screensaver's pictures are darker, or `none` |
+| `screensaver_rest` | `4` | the hours without a press after which the [screensaver](#screensaver) shows no more videos, only the time: `1`, `2`, `3`, `4`, `6`, `8`, `12`, or `never`: then only while the TV is off, where something on the box can tell |
 | `menu_pads` | `on` | a mark in the menu's corner for each controller, or `off`; only with `menu-theme` |
 | `lists` | all four | any of `party`, `guitar`, `surprise`, `online` |
 | `continue_playing` | `shown` | the menu's list of your last games: `start` (the menu opens on it), `shown`, or `no`: as it is |

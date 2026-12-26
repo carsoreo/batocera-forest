@@ -144,7 +144,7 @@ FEATURES = {
     "quick-panel": Feature(
         tuple(
             ("quick-panel/" + n, SYS + "/quick-panel/" + n)
-            for n in ("pads.py", "places.py", "watch.py", "draw.py", "panel.py")
+            for n in ("pads.py", "places.py", "seats.py", "watch.py", "draw.py", "panel.py")
         )
         + (("quick-panel/service.sh", SERVICES + "/quick_panel"),),
         service="quick_panel",

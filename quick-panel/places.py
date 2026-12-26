@@ -10,15 +10,17 @@ import struct
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.dirname(HERE))
-from forest import accent, menu, online, process  # noqa: E402
+from forest import accent, kodi, menu, online, process  # noqa: E402
 
 SURPRISE = "/userdata/system/bin/surprise"  # a command of the feature collections
 RETROARCH = "/userdata/system/configs/retroarch/retroarchcustom.cfg"  # written anew for every game
 # the names of the streams that are mute because of us
 MUTED = "/userdata/system/cache/quick-panel-muted.json"
+PICKED = "/tmp/game.xml"  # what the menu knows of the game it started last
 LIVE = ("moonlight", "steam", "flatpak")  # a stream or a program of its own: not to be held
 NEVER = (b"evmapy", b"hotkeygen", b"batocera-evmapy")
 os.environ.setdefault("XDG_RUNTIME_DIR", "/var/run")  # where the sound server is
@@ -36,7 +38,11 @@ class Game:
         self.system, self.emulator, self.core, self.rom = (
             said.get(k, "") for k in ("system", "emulator", "core", "rom")
         )
+        # {the controller's path: 1 to 8}, as the emulator was told
+        self.players = {said["p%ddevicepath" % n]: n for n in range(1, 9) if said.get("p%ddevicepath" % n)}
         self.online = online.is_one(self.system, self.rom)
+        # would picking it in the menu start it the same way?
+        self.plain = menu.as_picked(words)
         # others play along: they would wait, or drop out
         self.netplay = self.online or "-netplaymode" in words
 
@@ -250,13 +256,46 @@ def heal():
     return bool(muted())
 
 
+def picked(game, path=PICKED):
+    """(the file that the menu started, how many can play it as the menu writes that: "1-4"). A packed game lies somewhere
+    else while it runs"""
+    try:
+        said = ET.parse(path).getroot().find(".//game")
+        file, players = (said.findtext("path") or "").strip(), (said.findtext("players") or "").strip()
+    except (OSError, ET.ParseError, AttributeError):
+        return game.rom, ""
+    same = os.path.basename(file) == os.path.basename(game.rom) or not game.rom.startswith("/userdata/roms/")
+    return (file, players) if file.startswith("/") and same else (game.rom, "")
+
+
+def menu_free():
+    """is the menu back, with no game?"""
+    try:
+        return look()[0] == "menu" and menu.running() is None
+    except OSError:
+        return False
+
+
+def launch(rom):
+    """as if it was picked in the menu"""
+    try:
+        menu.ask("/launch", rom)
+    except OSError:
+        pass
+
+
+def can_wait(game):
+    """may it be held?"""
+    return not game.netplay and not {game.system, game.emulator, knows()[0]} & set(LIVE)
+
+
 class Hold:
     """A game that stands still, without sound. Its sound goes first: the last bit of it would drone on. A second
     program (watch.py) lets the game go on when this one ends or hangs; without it the game is not held at all."""
 
     def __init__(self, game):
-        self.guard, self.pids, self.mute = None, [], []
-        if game.netplay or {game.system, game.emulator, knows()[0]} & set(LIVE):
+        self.guard, self.pids, self.mute, self.game, self.since = None, [], [], game.pid, process.since_boot()
+        if not can_wait(game):
             return
         pids = family(game.pid)
         if not pids:
@@ -310,6 +349,7 @@ class Hold:
             return
         tell(self.pids, signal.SIGCONT)
         unmute(self.mute)
+        process.stood(self.game, process.since_boot() - self.since)
         guard, self.guard = self.guard, None
         try:
             guard.stdin.write(b"x")
@@ -404,29 +444,12 @@ class Volume:
 # ---- Kodi
 
 
-def rpc(method, params=None, port=9090, wait=2):
-    """Kodi's answer, or None. It listens on the box only. wait: seconds, for its notices may go on and on"""
-    end = time.monotonic() + wait
-    try:
-        with socket.create_connection(("127.0.0.1", port), 1) as s:
-            s.sendall(json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode())
-            text = b""
-            while time.monotonic() < end:
-                data = s.recv(65536)
-                if not data:
-                    return None
-                text += data
-                rest = text.decode("utf-8", "ignore")
-                while rest:  # its notices come on the same line
-                    try:
-                        said, used = json.JSONDecoder().raw_decode(rest)
-                    except ValueError:
-                        break
-                    if isinstance(said, dict) and said.get("id") == 1:
-                        return said.get("result")
-                    rest = rest[used:].lstrip()
-    except (OSError, ValueError):
-        return None
+LINE = kodi.Line()
+
+
+def rpc(method, params=None):
+    """Kodi's answer, or None. The panel stands still until then"""
+    return LINE.ask(method, params, 1.5)
 
 
 def builtin(text, port=9777):

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 (2026-12-26)
+
+- `quick-panel`: a controller that goes off in a game pauses it, and the panel says whose. It counts only if somebody plays with it, or if it is the last one. `forest set controller_off "play on"` leaves the game alone
+- `quick-panel`: who switches a controller on after the start gets a word for it, and "Restart with 2 Players" starts the game again with everybody, from the same spot where quitting saves
+- `game-close`: the page says how long you have played, and what time it is
+- `game-saver`: rests when nobody looks. After four hours without a press, or with `batocera-phone-remote` 1.0.2 or newer while the TV is off, there are no more videos, only a dim clock on black that moves from place to place. Until now it played all night (`forest set screensaver_rest`)
+- `quick-panel`, `chd`, `rvz`: ask Kodi on one line that stays open between their questions. Kodi 21 can crash when a program connects or hangs up in the moment it announces something: the panel did both with every step of the volume, the converters every five seconds
+- `quick-panel`: a second entry beside an online game, such as "Slippi Skins", counts as one too and is not held
+- `quick-panel`: a stick of a PlayStation controller that trembles at rest no longer counts as moved, which could keep home + minus from opening the panel
+- A battery that is low is amber on the controls picture and in the panel too
+
 ## 0.6.1 (2026-12-26)
 
 - `forest remove`: the menu comes back with the theme's own look. Until now it kept ours until its next start; only the logos of four lists still do

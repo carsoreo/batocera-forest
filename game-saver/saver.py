@@ -11,7 +11,7 @@ from typing import NamedTuple
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from forest import counts, logo, motion, pads, process, qt, settings, x11
 from forest.menu import ask as ask_menu, setting
-from forest.look import CREAM, SAVER as ACCENT
+from forest.look import CREAM, LOW, SAVER as ACCENT, WARN
 
 ROMS = "/userdata/roms"
 SHOWN = os.environ.get("GAME_SAVER_SHOWN", "/var/run/forest-saver")
@@ -51,12 +51,17 @@ REST, PACE = 4.0, 15
 PLAYED = 600
 # controllers in the row at the top; a place that is free is dim
 SLOTS = 4
-# percent of a battery, and its colour then
-LOW, WARN = 20, "#E0A458"
 # seconds, once Start was pressed: the logo; the menu has to start the game; then it has to show something
 COMES, TAKES, GONE = 0.2, 6, 4
 # every third game is one that you have played, if there are any
 MINE = 3
+# batocera-phone-remote, for whoever has it: it can tell whether the TV is on
+REMOTE = "/userdata/system/remote/remote.py"
+# seconds from one question to the TV to the next, also while the page rests; how often it has to say off with no on
+# between, and after how many questions without an answer it has been away and not only slow
+ASK, SOON, SURE, SILENT = 300, 60, 2, 5
+# while the page rests: how much of the clock is seen, seconds until it is there or gone, and minutes in one place
+DIM, SLOW, STAYS = 0.4, 1.0, 5
 
 
 # ---- which game. Knows nothing of windows, so it can be tested
@@ -210,12 +215,7 @@ def how_far(game, now, have):
     had, every = (have.get(game.console + "/" + os.path.basename(game.path)) or [0, 0])[:2]
     if game.played < PLAYED and not had:
         return None
-    minutes = game.played // 60
-    long = (
-        "%d min" % minutes
-        if minutes < 60
-        else "%d h" % (minutes // 60) + (" %d min" % (minutes % 60) if minutes % 60 and minutes < 600 else "")
-    )
+    long = settings.long(game.played // 60)
     rest = ""
     try:
         day = time.strptime(game.last, "%Y%m%d")
@@ -463,6 +463,94 @@ class Launch:
         if self.runs is None and busy:
             self.runs = now
         return refused or now - self.at > TAKES if self.runs is None else covered or now - self.runs > GONE
+
+
+class Rest:
+    """is it time for the page to rest, with the clock alone and no video? After hours without a press, and while the TV
+    is off, where something on the box can tell. Knows no windows, so it can be tested"""
+
+    def __init__(self, now, hours):
+        """hours: as the setting says it, "4" or "never" """
+        self.since, self.next, self.off, self.away = now, now + SOON, 0, 0
+        self.after = int(hours) * 3600 if hours.isdigit() else 0
+
+    def due(self, now):
+        return self.off >= SURE or 0 < self.after <= now - self.since
+
+    def asks(self, now):
+        """is it time to ask the TV?"""
+        if now < self.next:
+            return False
+        self.next = now + (SOON if self.off or self.due(now) else ASK)
+        return True
+
+    def hear(self, said, now):
+        """what the TV says: on, off, or anything else when nobody knows. A TV that comes on is as good as a press"""
+        if said == "on":
+            if self.off >= SURE or self.away >= SILENT:
+                self.since = now
+            self.off = self.away = 0
+            return
+        self.away += 1
+        if said == "off":
+            self.off += 1
+            self.next = min(self.next, now + SOON)
+
+
+class RestingClock:
+    """the clock while the page rests: dim, and every few minutes somewhere else, so that it burns in nowhere"""
+
+    def __init__(self, now, spot, on, seen):
+        """seen: how much of it was seen last, in its usual place"""
+        self.at, self.spot, self.on, self.seen, self.most = now, spot, on, seen, 1.0
+
+    def step(self, now, minute, ends):
+        """(where, how much of it is seen), or None once the rest has ended and the clock has gone"""
+        by, self.at = (now - self.at) / SLOW, now
+        to = resting_place(minute // STAYS, self.on)
+        if not ends and to == self.spot:
+            self.seen = min(1.0, self.seen + by)
+        else:
+            self.seen = max(0.0, self.seen - by)
+            if not self.seen:
+                if ends:
+                    return None
+                self.spot, self.most = to, DIM
+        return self.spot, round(self.seen * self.most, 2)
+
+    @property
+    def alone(self):
+        """has it left its usual place, where the other things are?"""
+        return self.most < 1
+
+    @property
+    def moves(self):
+        return self.seen < 1
+
+
+def resting_place(n, on):
+    """how far from its usual place the clock is, for the n-th time: anywhere on the page in the end, and always far from
+    the last one"""
+    across, up = on.wide - EDGE - RIGHT - BESIDE, on.foot - (FOOT - CLOCK_TOP) - TOP
+    return int(across * (n * 0.618034 % 1)), -int(up * (n * 0.754878 % 1))
+
+
+def tv():
+    """on, off, or "" when nobody knows. A TV that is asleep may miss the first question and answer the second"""
+    for _ in range(2):
+        try:
+            said = subprocess.run(
+                ["nice", "-n19", sys.executable, "-I", REMOTE, "tv"],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=20,
+            )
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return ""
+        if said.returncode or said.stdout.strip() in ("on", "off"):
+            return "" if said.returncode else said.stdout.strip()
+    return ""
 
 
 def look_ahead(lots, into):
@@ -984,6 +1072,7 @@ def main():
 
     class Saver(QtCore.QObject):
         heard = QtCore.pyqtSignal(str, str)
+        told = QtCore.pyqtSignal(str)
 
         def __init__(self):
             super().__init__()
@@ -1002,6 +1091,8 @@ def main():
                 self.bad,
             ) = None, 0, None, None, 0, -1, SPOTS[0], -1, 1.0, 0
             self.heard.connect(self.hear)
+            self.rest, self.resting = Rest(time.monotonic(), settings.get("screensaver_rest")), None
+            self.told.connect(lambda said: self.rest.hear(said, time.monotonic()))
             self.player = None
             self.presses, self.found, self.last, self.starting = pads.Presses(), [], None, None
             self.clock = QtCore.QTimer(self)
@@ -1045,6 +1136,9 @@ def main():
             if self.game:
                 [self.player.ask("overlay-remove", n) for n in (TITLE, ABOUT, SHADOW)]
             self.began, self.asked, self.game = None, time.monotonic(), None
+            if self.resting or self.rest.due(self.asked):
+                self.lie_down()
+                return
             try:
                 found = ahead.get_nowait()
             except queue.Empty:
@@ -1076,6 +1170,30 @@ def main():
                     "lavfi-complex": graph(box, self.long, dark(now), SHM % 9 + ".png", self.page, still(game.video))
                 },
             )
+
+        def lie_down(self):
+            """no more videos: only the clock, on black. The button starts nothing then, it only wakes the menu"""
+            seen = self.said[3] if self.said else 0.0
+            self.resting = self.resting or RestingClock(self.asked, self.spot, self.page, seen)
+            self.last = None
+            self.player.ask("set_property", "background-color", "#000000")
+
+        def lie(self, now):
+            t = time.monotonic()
+            at = self.resting.step(t, int(now // 60), not self.rest.due(t))
+            # nothing moves for minutes, and nobody looks
+            rate = 33 if self.resting.moves else 100
+            if at and rate != self.clock.interval():
+                self.clock.setInterval(rate)
+            if at:
+                self.stand(now, *at, self.resting.alone)
+                return
+            self.resting = None
+            self.clock.setInterval(33)
+            self.player.ask("set_property", "background-color", PAGE)
+            # everything moves with the next game, and the clock comes with it
+            self.n += -(self.n + 1) % MOVE
+            self.next()
 
         def hear(self, what, why):
             if self.starting:
@@ -1176,6 +1294,11 @@ def main():
                     os.execv(sys.executable, [sys.executable, "-I", os.path.abspath(__file__)])
                 if self.look % 20 == 0:
                     process.time_limit(60)
+                if self.rest.asks(time.monotonic()) and os.path.exists(REMOTE):
+                    threading.Thread(target=lambda: self.told.emit(tv()), daemon=True).start()
+            if self.resting:
+                self.lie(now)
+                return
             if self.game is None and self.player.mpv.poll() is None:
                 self.next()
             t = time.monotonic()
@@ -1209,31 +1332,25 @@ def main():
                             about_view(QtCore, QtGui, self.about, gone * self.u, seen, self.u, shown),
                             *where(self.page, self.spot, self.k, self.below)[ABOUT],
                         )
-            said = (
-                words(time.localtime(now), twelve) + (degrees(now),),
-                own_line(),
-                self.spot,
-                clock_there(max(self.n, 0), on, self.long, shown) if self.game or not self.said else self.said[3],
-            )
-            row = self.found, *said[2:]
+            there_ = clock_there(max(self.n, 0), on, self.long, shown) if self.game or not self.said else self.said[3]
+            self.stand(now, self.spot, there_)
+
+        def stand(self, now, spot, alpha, alone=False):
+            """what stands there all the time: the clock, a line of your own and the row at the top; alone: the clock"""
+            at = where(self.page, spot)
+            row = None if alone else (self.found, spot, alpha)
             if row != self.row:
                 self.row = row
-                self.put(
-                    ROW,
-                    top_image(QtCore, QtGui, self.found, self.u, said[3], self.page),
-                    *where(self.page, self.spot)[ROW],
-                )
+                if row:
+                    self.put(ROW, top_image(QtCore, QtGui, self.found, self.u, alpha, self.page), *at[ROW])
+                else:
+                    self.player.ask("overlay-remove", ROW)
+            said = words(time.localtime(now), twelve) + (degrees(now),), None if alone else own_line(), spot, alpha
             if said != self.said:
                 self.said = said
-                self.put(
-                    CLOCK, clock_image(QtCore, QtGui, said[0], self.u, said[3]), *where(self.page, self.spot)[CLOCK]
-                )
+                self.put(CLOCK, clock_image(QtCore, QtGui, said[0], self.u, alpha), *at[CLOCK])
                 if said[1]:
-                    self.put(
-                        OWN_LINE,
-                        line_image(QtCore, QtGui, said[1], self.u, said[3], self.page),
-                        *where(self.page, self.spot)[OWN_LINE],
-                    )
+                    self.put(OWN_LINE, line_image(QtCore, QtGui, said[1], self.u, alpha, self.page), *at[OWN_LINE])
                 else:
                     self.player.ask("overlay-remove", OWN_LINE)
 

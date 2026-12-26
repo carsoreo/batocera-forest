@@ -10,34 +10,19 @@ Nothing here loads Qt, and nothing here writes a controller's settings."""
 import glob
 import os
 import signal
-import struct
 import time
 from typing import NamedTuple
 
 from forest import menu, process
+from forest.menu import after, as_picked as plain
 from forest.pads import INPUT, battery, short
+from forest.touch import NO_PAD, Keys  # noqa: F401 (Keys: for card.py)
 
 # one file for each input device; the menu and the emulators go by the same mark
 UDEV = "/run/udev/data/c13:*"
 SHOWN = 4
-# often without one on purpose
-NO_PAD = (
-    "kodi",
-    "flatpak",
-    "ports",
-    "moonlight",
-    "dos",
-    "windows",
-    "windows_installers",
-    "scummvm",
-    "vgmplay",
-    "library",
-)
 # how long a start is held, from when the window is there. The hook lets go by itself after 20
 WAIT_S = 17
-EVENT = struct.Struct("llHHi")
-# volume, power, sleep, wake up, play and skip: not an answer
-KEYS_OF_THE_BOX = {113, 114, 115, 116, 142, 143, 163, 164, 165, 166}
 
 
 def awake(files=None):
@@ -67,11 +52,6 @@ def launcher(proc="/proc"):
     pid = process.find(process.GAME, 3, proc)
     words = [w.decode("utf-8", "replace") for w in process.words(pid, proc)] if pid else []
     return (int(pid), words) if "-rom" in words else None
-
-
-def after(words, name):
-    """the word that follows a name, or None"""
-    return words[words.index(name) + 1] if name in words[:-1] else None
 
 
 def order(words, sys_input=INPUT):
@@ -104,38 +84,6 @@ def rows(players):
 
 
 # ---- while a start is held
-
-
-class Keys:
-    """was a key pressed since this was made? Reads the keyboards and mice beside the programs that have them; takes
-    nothing away"""
-
-    def __init__(self, devices="/dev/input/event*"):
-        self.files = []
-        for path in glob.glob(devices):
-            try:
-                self.files.append(os.open(path, os.O_RDONLY | os.O_NONBLOCK))
-            except OSError:
-                pass
-
-    def pressed(self):
-        hit = False
-        for fd in self.files[:]:
-            try:
-                while data := os.read(fd, EVENT.size * 64):
-                    for *_, kind, code, value in EVENT.iter_unpack(data[: len(data) // EVENT.size * EVENT.size]):
-                        hit |= kind == 1 and value == 1 and code not in KEYS_OF_THE_BOX
-            except BlockingIOError:
-                pass
-            except OSError:
-                self.files.remove(fd)
-                os.close(fd)  # unplugged
-        return hit
-
-    def close(self):
-        for fd in self.files:
-            os.close(fd)
-        self.files = []
 
 
 def needs_one(system, mapping, rom=""):
@@ -203,16 +151,6 @@ def start_again(rom, find=None, stop=stop, free=menu_free, launch=lambda rom: me
         return _launch(rom, words, free, launch, settle)
     except Exception:
         return "stopped"  # no game runs any more, whatever went wrong
-
-
-def plain(words):
-    """would picking the game in the menu start it the same way? Not when a saved state was chosen, "New game"
-    (-autosave 0), or a game online. An ordinary start names the state it saved by itself: -autosave 1 -state_slot 3
-    -state_file x.state.auto"""
-    state = after(words, "-state_file") or after(words, "-state_filename")
-    return (
-        "-netplaymode" not in words and after(words, "-autosave") != "0" and (state is None or state.endswith(".auto"))
-    )
 
 
 def _launch(rom, words, free, launch, settle):

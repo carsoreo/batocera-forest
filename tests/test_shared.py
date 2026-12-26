@@ -345,6 +345,8 @@ class Hooks(unittest.TestCase):
     the end of them: no game would start"""
 
     def test_nothing_keeps_the_launchers_pipes(self):
+        import fcntl  # not on Windows
+
         with tempfile.TemporaryDirectory() as folder:
             for name in ("card.py", "close.py", "unlocked.py", "playlog.py", "now.json"):
                 with open(folder + "/" + name, "w") as f:
@@ -377,7 +379,9 @@ class Hooks(unittest.TestCase):
                 ("year-in-games/play-log.sh", "playlog.py"),
             ):
                 r, w = os.pipe()
-                high = [os.dup2(w, n) for n in (9, 19, 22) if n not in (r, w)]
+                high = [
+                    fcntl.fcntl(w, fcntl.F_DUPFD, n) for n in (9, 19, 22)
+                ]  # the next free ones: others may be taken
                 self.addCleanup(subprocess.run, ["pkill", "-f", folder + "/" + runs])
                 hooked = subprocess.Popen(
                     ["bash", "%s/%s" % (TOP, hook), "gameStart", "n64", "libretro", "x", "/a.z64"],

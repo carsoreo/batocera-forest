@@ -312,7 +312,7 @@ def pages(w, h, folder):
     draw, panel, timer = (importlib.import_module(n) for n in ("draw", "panel", "timer"))
     unit = h / 1080
     states = {n: (p, f) for n, p, f in panel.states()}
-    for name in ("game", "controllers"):
+    for name in ("game", "controllers", "game-controller-off", "game-all-off", "game-late", "join"):
         if name not in states:
             name = next(iter(states))
         im = game(w, h).toImage()
@@ -323,6 +323,14 @@ def pages(w, h, folder):
         draw.panel(p, *states[name], height=h / k)
         p.end()
         yield "panel-" + name, im
+    k = unit * settings.larger()
+    im = game(w, h).toImage()
+    p = QtGui.QPainter(im)
+    p.translate(w - (draw.NOTICE[0] + panel.EDGE) * k, h - (draw.NOTICE[1] + panel.EDGE) * k)
+    p.scale(k, k)
+    draw.notice(p, "Controller 2 can join", "Select + R1, then Restart", "pads")
+    p.end()
+    yield "notice-late", im
     im = QtGui.QImage(w, h, QtGui.QImage.Format_RGB32)
     p = QtGui.QPainter(im)
     p.scale(unit, unit)
@@ -359,6 +367,7 @@ def pages(w, h, folder):
         p = QtGui.QPainter(im)
         page = close.Scene(QtCore, QtGui, w, h, game(w, h), words, picture)
         page.write("neon")
+        page.under = "5 h 59 min", "12:44 PM"
         page.paint(p, 1, dark, 0.3)
         p.end()
         yield name, im
@@ -381,6 +390,14 @@ def pages(w, h, folder):
     ):
         yield name, screensaver(saver, w, h, shape, words, picture, ABOUT)
     im = QtGui.QImage(w, h, QtGui.QImage.Format_RGB32)
+    im.fill(0xFF000000)
+    p = QtGui.QPainter(im)
+    on = saver.page(w, h)
+    x, y = saver.where(on, saver.resting_place(3, on))[saver.CLOCK]
+    clock = saver.clock_image(QtCore, QtGui, ("12:44 AM", "Wednesday, September 30", "104\u00b0F"), on.u, saver.DIM)
+    p.drawImage(int(x * on.u), int(y * on.u), clock)
+    p.end()
+    yield "saver-rests", im
     im.fill(QtGui.QColor(saver.PAGE))
     p = QtGui.QPainter(im)
     from forest import logo as logos

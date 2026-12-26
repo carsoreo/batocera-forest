@@ -1,4 +1,4 @@
-import itertools, os, queue, re, subprocess, sys, tempfile, time, unittest
+import itertools, json, os, queue, re, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -385,6 +385,288 @@ class Place(unittest.TestCase):
             self.assertEqual({names.count(n) for n in set(names) - {"vid1", "vo"}}, {2})
             self.assertTrue(g.startswith("[vid1]") and g.endswith("[vo]"))
             self.assertNotIn("%", g)
+
+
+class Rests(unittest.TestCase):
+    """no videos when nobody looks"""
+
+    def test_after_hours_without_a_press(self):
+        rest = s.Rest(100, "4")
+        self.assertFalse(rest.due(100 + 4 * 3600 - 1))
+        self.assertTrue(rest.due(100 + 4 * 3600))
+        self.assertFalse(s.Rest(100, "never").due(1e9))
+
+    def test_while_the_tv_is_off(self):
+        rest = s.Rest(0, "4")
+        rest.hear("off", 60)
+        self.assertFalse(rest.due(60))  # it may have been a mistake
+        rest.hear("off", 120)
+        self.assertTrue(rest.due(120))
+        rest.hear("unknown", 180)  # says nothing new
+        self.assertTrue(rest.due(180))
+        rest.hear("on", 240)
+        self.assertFalse(rest.due(240))
+
+    def test_one_no_is_not_enough(self):
+        rest = s.Rest(0, "4")
+        for now in range(60, 6000, 120):
+            rest.hear("off", now)
+            rest.hear("on", now + 60)
+            self.assertFalse(rest.due(now + 60))
+
+    def test_nobody_knows(self):
+        """as if nothing had been asked"""
+        rest = s.Rest(0, "4")
+        for now in range(60, 4 * 3600, 60):
+            rest.hear("", now)
+            self.assertFalse(rest.due(now))
+        self.assertTrue(rest.due(4 * 3600))
+
+    def test_a_tv_that_comes_on_is_as_good_as_a_press(self):
+        late = 5 * 3600
+        for before in ("off", "off"), ("off", "off", ""), ("",) * s.SILENT, ("off",) + ("",) * s.SILENT:
+            rest = s.Rest(0, "4")
+            [rest.hear(said, late) for said in before]
+            self.assertTrue(rest.due(late))
+            rest.hear("on", late)
+            self.assertFalse(rest.due(late + 3 * 3600))
+            self.assertTrue(rest.due(late + 4 * 3600))
+        # and one that was on all the time is not, however often it did not answer
+        for before in ("on",), ("",), ("", ""), ("off",), ("off", "", "on", ""), ("",) * (s.SILENT - 1):
+            rest = s.Rest(0, "4")
+            [rest.hear(said, late) for said in (*before, "on")]
+            self.assertTrue(rest.due(late), before)
+
+    def test_when_it_asks(self):
+        rest = s.Rest(0, "4")
+        asked = []
+
+        def until(end, says):
+            for now in range(asked[-1] + 1 if asked else 0, end):
+                if rest.asks(now):
+                    asked.append(now)
+                    rest.hear(says, now + 5)
+
+        until(1000, "on")
+        self.assertEqual(asked, [60, 360, 660, 960])
+        until(1500, "off")
+        self.assertEqual(asked[4:], [1260, 1325, 1385, 1445])
+        until(1600, "on")
+        self.assertEqual(asked[8:], [1505, 1565])
+        until(2000, "on")
+        self.assertEqual(asked[10:], [1865])
+        late = rest.since + rest.after  # at rest it asks every minute: the TV may come on
+        self.assertEqual([rest.asks(late + n) for n in (0, 30, 60)], [True, False, True])
+
+    def test_the_clock_goes_from_place_to_place(self):
+        clock, now, seen = s.RestingClock(0, (15, -9), s.HD, 1.0), 0, []
+        for _ in range(400):
+            now += 0.033
+            seen.append(clock.step(now, 100, False) + (clock.alone,))
+        first = [x for x in seen if not x[2]]
+        self.assertEqual({x[0] for x in first}, {(15, -9)})
+        self.assertGreater(first[0][1], 0.9)
+        self.assertLess(first[-1][1], 0.1)
+        self.assertEqual([x[1] for x in first], sorted((x[1] for x in first), reverse=True))
+        there = seen[len(first) :]
+        self.assertEqual({x[0] for x in there}, {s.resting_place(100 // s.STAYS, s.HD)})
+        self.assertLess(there[1][1], 0.1)
+        self.assertEqual(seen[-1][1], s.DIM)
+        self.assertFalse(clock.moves)
+        # five minutes later the next place: it goes, and comes there
+        later = [clock.step(now + i * 0.05, 100 + s.STAYS, False) for i in range(1, 60)]
+        now += 3
+        places = [s.resting_place(100 // s.STAYS + i, s.HD) for i in (0, 1)]
+        self.assertEqual([x for i, (x, _) in enumerate(later) if not i or x != later[i - 1][0]], places)
+        self.assertLess(max(a for i, (x, a) in enumerate(later[1:]) if x != later[i][0]), 0.05)
+        self.assertEqual(later[-1], (places[1], s.DIM))
+        # and at the end it goes, and says so once it has gone, also when its place changes at that moment
+        left = [clock.step(now + i * 0.1, 100 + s.STAYS + i, True) for i in range(1, 12)]
+        self.assertEqual({x[0] for x in left if x}, {places[1]})
+        self.assertLess(left[0][1], s.DIM)
+        self.assertIsNone(left[-1])
+
+    def test_no_flash_when_the_clock_had_gone(self):
+        """before everything moves it goes with the video"""
+        clock = s.RestingClock(0, (0, 0), s.HD, 0.0)
+        where, seen = clock.step(0.03, 100, False)
+        self.assertEqual((where, seen), (s.resting_place(100 // s.STAYS, s.HD), 0))
+
+    def test_where_it_is(self):
+        for on in s.HD, s.page(1024, 768), s.page(3440, 1440):
+            tall = on.foot - (s.FOOT - s.CLOCK_TOP)
+            before = None
+            across, up = set(), set()
+            for n in range(5_900_000, 5_900_300):
+                x, y = s.resting_place(n, on)
+                left, top = s.EDGE + x, tall + y
+                self.assertTrue(s.EDGE <= left <= on.wide - s.RIGHT - s.BESIDE, left)
+                self.assertTrue(s.TOP <= top <= tall, top)
+                if before is not None:
+                    self.assertGreater(abs(x - before), 0.35 * (on.wide - s.EDGE - s.RIGHT - s.BESIDE))
+                before = x
+                across.add(x // 100)
+                up.add(y // 100)
+            self.assertGreater(len(across), (on.wide - s.EDGE - s.RIGHT - s.BESIDE) // 100 - 1)
+            self.assertGreater(len(up), (tall - s.TOP) // 100 - 1)
+
+    @unittest.skipIf(os.name == "nt", "nice")
+    def test_what_the_tv_says(self):
+        with tempfile.TemporaryDirectory() as d:
+            for text, said in (
+                ("print('off')", "off"),
+                ("import sys; print('on' if sys.argv[1:] == ['tv'] else '')", "on"),
+                ("print('unknown')", ""),
+                # it was asleep, and answers the second time
+                (
+                    "import os; p = __file__ + '.asked'; print('off' if os.path.exists(p) else 'unknown'); open(p, 'w')",
+                    "off",
+                ),
+                ("print('Usage: on'); raise SystemExit(2)", ""),
+                ("import sys; sys.stdout.buffer.write(b'\\xff')", ""),
+            ):
+                put(d + "/remote.py", text)
+                with mock.patch.object(s, "REMOTE", d + "/remote.py"):
+                    self.assertEqual(s.tv(), said)
+            with mock.patch.object(s, "REMOTE", d + "/none.py"):
+                self.assertEqual(s.tv(), "")
+
+
+# The whole program with a player that only writes down what it is told, and a TV that says what the test wants. Prints
+# what was seen on the way
+PROGRAM = """
+import json, os, sys, threading, time
+sys.path[:0] = [%(top)r, %(top)r + "/game-saver"]
+import saver as s
+from PyQt5 import QtCore
+seen, told, launched, says, press, ran = {}, [], [], ["on"], [False], []
+# everything a little faster
+s.LONGEST, s.FADE, s.SLOW, s.ASK, s.SOON = 1, 0.2, 0.3, 0.5, 0.5
+s.SHOWN, s.ENDED, s.SHM, s.REMOTE = (%(dir)r + "/" + n for n in ("shown", "ended", "shm-%%d", "remote.py"))
+for path in s.SHOWN, s.REMOTE:
+    open(path, "w").close()
+
+class Screen:
+    size = lambda self: (1280, 720)
+    cover = lambda self, colour: 1
+    blank = lambda self, window: None
+    windows = lambda self, w, h: set()
+    hidden = lambda self, window: False
+
+class Mpv:
+    poll = kill = lambda self: None
+    wait = lambda self, t: None
+
+class Player:
+    def __init__(self, window, heard):
+        self.mpv, self.heard, self.on, self.ground = Mpv(), heard, set(), s.PAGE
+        self.saver = sys._getframe(1).f_locals["self"]
+        ran.append(self)
+
+    def ask(self, *command, **named):
+        if named.get("name") == "loadfile":
+            told.append(time.monotonic())
+            QtCore.QTimer.singleShot(30, lambda: self.heard("playback-restart", ""))
+            QtCore.QTimer.singleShot(1030, lambda: self.heard("end-file", "eof"))
+        elif command[0] == "overlay-add":
+            self.on.add(command[1])
+        elif command[0] == "overlay-remove":
+            self.on.discard(command[1])
+        elif command[0] == "set_property":
+            self.ground = command[2]
+
+class Presses:
+    watch = lambda self, devices: None
+    keep = lambda self: None
+
+    def start(self):
+        was, press[0] = press[0], False
+        return was
+
+games = lambda **k: iter(lambda: s.Game("snes", "./A.sfc", "v.mp4", "A", about="words " * 9), None)
+for where, what, new in (
+    (s.x11, "wait", lambda: None), (s.x11, "Screen", Screen), (s, "Player", Player), (s.pads, "Presses", Presses),
+    (s.pads, "awake", lambda: []), (s.process, "only_copy", lambda p: True), (s.process, "menu", lambda: "1"),
+    (s.process, "busy", lambda: False), (s.process, "time_limit", lambda n: None), (s, "over", lambda m, now: False),
+    (s, "draw_lots", games), (s, "mine", lambda **k: []), (s, "measure", lambda v: (640, 480, 1.1)),
+    (s, "own_line", lambda: ("A", "line")), (s, "tv", lambda: says[0]), (s.settings, "calm", lambda: False),
+    (s, "ask_menu", lambda *a: launched.append(a)),
+    # or it would move while the test looks, once in five minutes
+    (s, "resting_place", lambda n, on: (300, -200)),
+):
+    assert hasattr(where, what), what
+    setattr(where, what, new)
+
+def until(what, most=20):
+    end = time.monotonic() + most
+    while not what() and time.monotonic() < end:
+        time.sleep(0.01)
+    return what()
+
+def look(name):
+    p = ran[-1]
+    v = p.saver
+    seen[name] = dict(on=sorted(p.on), ground=p.ground, games=len(told), rests=bool(v.resting), every=v.clock.interval(),
+                      launched=len(launched), n=v.n)
+
+def story():
+    until(lambda: ran and ran[-1].saver.last and 2 in ran[-1].on)
+    v = ran[-1].saver
+    look("plays")
+    says[0] = "off"
+    lies = lambda: v.resting and v.resting.alone and not v.resting.moves and v.clock.interval() > 50
+    until(lies)
+    look("rests")
+    press[0] = True
+    time.sleep(1.5)
+    look("start")
+    v.heard.emit("gone", "")
+    until(lambda: len(ran) > 1 and ran[-1].on)
+    time.sleep(0.3)
+    look("another player")
+    says[0] = "on"
+    until(lambda: not v.resting and v.last)
+    look("again")
+    press[0] = True
+    until(lambda: launched, 5)
+    seen["launched"] = launched
+    print(json.dumps(seen), flush=True)
+    os._exit(0)
+
+threading.Thread(target=story, daemon=True).start()
+s.main()
+"""
+
+
+@unittest.skipUnless(PyQt5 and os.name != "nt", "no PyQt5")
+class Night(unittest.TestCase):
+    def test_from_the_videos_to_the_rest_and_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            ran = subprocess.run(
+                [sys.executable, "-W", "ignore", "-c", PROGRAM % {"top": TOP, "dir": d}],
+                env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
+        self.assertTrue(ran.stdout, ran.stderr)
+        seen = json.loads(ran.stdout)
+        page = {s.ROW, s.OWN_LINE, s.CLOCK, s.ABOUT, s.TITLE}
+        at = seen["plays"]
+        self.assertLessEqual(page, set(at["on"]))
+        self.assertEqual((at["ground"], at["rests"], at["every"]), (s.PAGE, False, 33))
+        rests = seen["rests"]
+        self.assertEqual((rests["on"], rests["ground"], rests["every"]), ([s.CLOCK], "#000000", 100))
+        for name in "start", "another player":
+            # Start starts nothing, and there is no other video
+            self.assertEqual(seen[name], rests, name)
+        again = seen["again"]
+        self.assertLessEqual(page, set(again["on"]))
+        self.assertEqual((again["ground"], again["rests"], again["every"]), (s.PAGE, False, 33))
+        self.assertGreater(again["games"], rests["games"])
+        # it comes back in another place, with the clock not there before the game
+        self.assertEqual((again["n"] % s.MOVE, again["n"] > 0), (0, True))
+        self.assertEqual([x[0] for x in seen["launched"]], ["/launch"])
 
 
 class Goes(unittest.TestCase):

@@ -23,7 +23,7 @@ sys.path.append(os.path.dirname(HERE))
 from forest import motion, pads, process, qt, starting, x11  # noqa: E402
 from forest.families import KINDS, remember  # noqa: E402
 from forest.pads import kind  # noqa: E402
-from forest.look import BG, CREAM, DIM, GREEN, PANEL, RING  # noqa: E402
+from forest.look import BG, CREAM, DIM, GREEN, LOW, PANEL, RING, WARN  # noqa: E402
 
 sys.path.insert(0, HERE)
 try:
@@ -391,12 +391,13 @@ class Marks:
                 self.chips.append(QRectF(x, y - CHIP / 2, CHIP, CHIP))
                 self.labels.append(Text(str(n), NOTE_PX, True, CREAM, x + CHIP / 2, y, "center"))
                 x += CHIP + 8
+            colour = DIM if power is None or power > LOW else WARN
             power = "" if power is None else "%d%%" % power
             room = LEFT_X - x - 6 - (Text(power, NOTE_PX, False, DIM, 0, y).width + 14 if power else 0)
             name = qt.short(QFontMetricsF(make_font(NOTE_PX, False)), name, room)
             self.labels.append(Text(name, NOTE_PX, False, CREAM, x + 6, y))
             if power:
-                self.labels.append(Text(power, NOTE_PX, False, DIM, self.labels[-1].rect.right() + 14, y))
+                self.labels.append(Text(power, NOTE_PX, False, colour, self.labels[-1].rect.right() + 14, y))
             y += MARK_STEP
 
     def draw(self, q):

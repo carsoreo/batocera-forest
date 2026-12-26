@@ -64,6 +64,11 @@ ALL = {
         "home + RB shows the controls. auto: not when Batocera's translation of games is on, which has that button",
         ("auto", "on", "off"),
     ),
+    "controller_off": Setting(
+        "pause",
+        "a controller goes off while somebody plays with it, or the last one: pause the game, or play on",
+        ("pause", "play on"),
+    ),
     "sleep_then": Setting(
         "stay", "what the box does when the sleep timer ends: stay on, in the menu, or turn off", ("stay", "off")
     ),
@@ -71,6 +76,11 @@ ALL = {
         "23-7",
         "hours in which the screensaver's pictures are darker, or none",
         like=r"([01]?\d|2[0-4])-([01]?\d|2[0-4])|none",
+    ),
+    "screensaver_rest": Setting(
+        "4",
+        "hours without a press until the screensaver shows only the time, no videos. never: only while the TV is known to be off",
+        ("1", "2", "3", "4", "6", "8", "12", "never"),
     ),
     "menu_pads": Setting(True, "a mark in the menu's corner for each controller; only with menu-theme", then=THEME),
     "rvz_free": Setting(15, "GB that have to stay free while discs are converted to .rvz", (1, 2000)),
@@ -210,6 +220,13 @@ def twelve():
     """does the clock go to 12? The menu's own choice counts unless there is another"""
     said = get("clock")
     return said == "12" if said != "auto" else menu.setting("ClockMode12", accent.ROOT + menu.SETTINGS) == "true"
+
+
+def long(minutes):
+    """how long something took: 51 min, 1 h 19 min, and without the minutes from 10 hours on"""
+    if minutes < 60:
+        return "%d min" % minutes
+    return "%d h" % (minutes // 60) + (" %d min" % (minutes % 60) if minutes % 60 and minutes < 600 else "")
 
 
 def clock(when=None, twelve_=None):

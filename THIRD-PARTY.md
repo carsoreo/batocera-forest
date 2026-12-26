@@ -11,7 +11,7 @@ The code, the drawings and the texts here are under the [MIT licence](LICENSE), 
 | Codes that open everything | `unlocked/codes.json` | Players who found them, and Datel; who is in a code's title where it is known | None is given with them. They are short lists of numbers for a game that you own |
 | The menu around our pictures in `hero.webp` and `party.webp` | `docs/img/` | Screenshots of [es-theme-retrofix](https://github.com/20GotoTen/es-theme-retrofix) by 20GotoTen, in our colours. No file of the theme is here | Its author's |
 | Which controllers are of which kind | `forest/families.json` | [SDL](https://github.com/libsdl-org/SDL), `src/joystick/controller_list.h`, Copyright (C) Valve Corporation. Changed: only the numbers of three kinds, put in another form by `tools/families.py` | zlib |
-| The game in `docs/img/quick-panel.jpg` | `docs/img/` | [µCity](https://github.com/AntonioND/ucity) by Antonio Niño Díaz. A screenshot, with our panel over it | CC BY-SA 4.0, and so is this picture |
+| The game in `docs/img/quick-panel.jpg` and `controllers-in-a-game.jpg` | `docs/img/` | [µCity](https://github.com/AntonioND/ucity) by Antonio Niño Díaz. Screenshots, with our panel over them | CC BY-SA 4.0, and so are these pictures |
 | The game in `docs/img/game-close.jpg` and `game-saver.jpg` | `docs/img/` | [Tobu Tobu Girl Deluxe](https://github.com/SimonLarsen/tobutobugirl-dx) by Tangram Games. Screenshots inside our pages; the logo is cut out of its title screen and has got a light edge | CC BY 4.0 |
 
 The controllers are our own drawings, after photos and a user guide, without any maker's sign. How they number their buttons is from Batocera's table and the kernel's drivers, which are

@@ -205,6 +205,14 @@ def bar(q, right, middle, level, on):
 
 def hint(q, x, middle, letter, words):
     # four dots need no ring round them
+    if len(letter) > 1:  # a button with a word on it
+        letter = letter[0].upper() + letter[1:]
+        wide = QFontMetricsF(font(20, True)).horizontalAdvance(letter) + 24
+        q.setPen(QPen(QColor(DIM), 2))
+        q.setBrush(Qt.NoBrush)
+        q.drawRoundedRect(QRectF(x, middle - 17, wide, 34), 10, 10)
+        text(q, x + 12, middle, letter, 20, DIM, True)
+        return x + wide + 12 + text(q, x + wide + 12, middle, words, SMALL, DIM) + 32
     sign = letter in SIGNS
     size = 28 if sign else 20
     if not sign:
@@ -258,7 +266,7 @@ def panel(q, page, focus, height=HIGH):
                 bar(q, right, y, row.value, on)
         elif row.key == "pad" and row.value:
             text(q, x, y - 16, row.label, TEXT - 2, ink, room=right - x + BLEED / 2)
-            text(q, x, y + 16, row.value, SMALL, CREAM if on else DIM)
+            text(q, x, y + 16, row.value, SMALL, CREAM if on else look.WARN if row.low else DIM)
             continue
         elif row.value == "check":
             icon(q, "check", right - ICON + 4, y - ICON / 2)
@@ -285,12 +293,12 @@ def kodi(q, wide, high):
     text(q, (wide - room) / 2, high / 2 + 44, "Kodi", 44, CREAM)
 
 
-# ---- the notice of the sleep timer: a card in the corner, like the one of the songs
+# ---- a notice, of the sleep timer or for somebody who is late: a card in the corner, like the one of the songs
 
 NOTICE = (500, 108)
 
 
-def notice(q, head, under):
+def notice(q, head, under, sign="sleep"):
     w, h = NOTICE
     q.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing)
     q.setPen(Qt.NoPen)
@@ -299,7 +307,7 @@ def notice(q, head, under):
     q.drawRoundedRect(QRectF(1.5, 1.5, w - 3, h - 3), 12.5, 12.5)
     q.setBrush(QColor(look.GREEN))
     q.drawEllipse(QRectF(24, h / 2 - 28, 56, 56))
-    icon(q, "sleep", 34, h / 2 - 18.5)
+    icon(q, sign, 34, h / 2 - 18.5)
     text(q, 104, h / 2 - 17, head, TEXT, CREAM, True)
     text(q, 104, h / 2 + 20, under, SMALL, DIM)
 

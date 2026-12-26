@@ -73,6 +73,8 @@ class ChdTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.top, True)
         self.data, self.tool = self.top + "/userdata", self.top + "/tool"
         self.psx, self.psp = self.data + "/roms/psx", self.data + "/roms/psp"
+        ignore = shutil.ignore_patterns("fonts", "__pycache__")
+        shutil.copytree(os.path.dirname(HERE) + "/forest", self.top + "/forest", ignore=ignore)
         chdman = self.put(self.top + "/chdman", read(HERE + "/fakechdman.py", None))
         os.chmod(chdman, stat.S_IRWXU)
         for name in ("chd.py", "chd2.py"):

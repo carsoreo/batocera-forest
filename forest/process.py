@@ -5,11 +5,13 @@ import os
 import signal
 import sys
 import threading
+import time
 
 # what starts a game up to Batocera 43, and from 44 on
 GAME, KODI = (b"emulatorlauncher", b"batocera-launch"), (b"kodi.bin", b"batocera-kodi")
 HOTKEYS = "/var/run/hotkeygen.context", "/var/run/hotkeygen.state"  # the same two
 OFF = "/userdata/system/%s.off"
+STOOD = "/var/run/forest-stood"
 
 
 def words(pid, proc="/proc"):
@@ -51,6 +53,39 @@ def hotkeys(paths=HOTKEYS):
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
     return {"name": "", "keys": {}}
+
+
+def since_boot():
+    """seconds, with those for which the box slept; as the kernel counts the age of a program"""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) if hasattr(time, "CLOCK_BOOTTIME") else time.monotonic()
+
+
+def age(pid, proc="/proc"):
+    """seconds since a process was started; 0 when it is gone"""
+    try:
+        with open("%s/%s/stat" % (proc, pid)) as f, open(proc + "/uptime") as up:
+            return float(up.read().split()[0]) - int(f.read().rsplit(")", 1)[1].split()[19]) / os.sysconf("SC_CLK_TCK")
+    except (OSError, IndexError, ValueError):
+        return 0
+
+
+def stood(pid, more=0, path=STOOD):
+    """seconds for which a game was held so far, by the number of its launcher; more: and these. The panel holds it, the page
+    at the end says how long it was played"""
+    try:
+        with open(path) as f:
+            its, seconds = f.read().split()
+        seconds = float(seconds) if its == str(pid) else 0.0
+    except (OSError, ValueError):
+        seconds = 0.0
+    if more:
+        seconds += more
+        try:
+            with open(path, "w") as f:
+                f.write("%s %.1f" % (pid, seconds))
+        except OSError:
+            pass
+    return seconds
 
 
 def is_menu(pid, proc="/proc"):

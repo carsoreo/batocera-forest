@@ -245,6 +245,45 @@ class Way(unittest.TestCase):
             self.assertLess(y + h + 120 * H / 1080, H)
 
 
+class Caption(unittest.TestCase):
+    """how long it was played, and what time it is"""
+
+    def test_words(self):
+        from unittest import mock
+
+        for age, stood, want in (
+            (30, 0, ""),
+            (75, 0, "1 min"),
+            (3 * 3600, 3600 + 59, "1 h 59 min"),
+            (90, 60, ""),
+            (7 * 3600, 0, ""),  # it was left on
+            (9 * 3600, 8 * 3600, "1 h"),
+            (0, 0, ""),
+        ):
+            with (
+                mock.patch.object(close.process, "age", lambda pid: age),
+                mock.patch.object(close.process, "stood", lambda pid: stood),
+            ):
+                self.assertEqual(close.caption(7)[0], want, (age, stood))
+                self.assertRegex(close.caption(7)[1], r"^\d?\d:\d\d( [AP]M)?$")
+
+    def test_what_it_stood_still(self):
+        from forest import process
+
+        with tempfile.TemporaryDirectory() as d:
+            path = d + "/stood"
+            self.assertEqual(process.stood(7, path=path), 0)
+            process.stood(7, 30, path)
+            process.stood(7, 12.5, path)
+            self.assertEqual(process.stood(7, path=path), 42.5)
+            self.assertEqual(process.stood(8, path=path), 0, "another game")
+            process.stood(8, 5, path)
+            self.assertEqual((process.stood(8, path=path), process.stood(7, path=path)), (5, 0))
+            with open(path, "w") as f:
+                f.write("half")
+            self.assertEqual(process.stood(8, path=path), 0)
+
+
 class Announced(unittest.TestCase):
     def test_a_file_that_is_written(self):
         with tempfile.TemporaryDirectory() as d:
@@ -470,6 +509,23 @@ class Picture(unittest.TestCase):
         l, t, r, b = self.drawn(at, y + h + 10, y + h + 196)
         self.assertAlmostEqual(l + r, 1920, delta=6)
         self.assertGreater(r - l, 500)
+
+    def test_the_caption(self):
+        """at both edges of the picture, but not where a long name is"""
+        x, y, w, h, _ = close.card(1920, 1080, 1)
+        below, edges = y + h, ((x, x + 200), (x + w - 200, x + w))
+        lit = lambda at: [
+            any(
+                at(a, b) != "#0f1110"
+                for a in range(int(l), int(r), 2)
+                for b in range(int(below + 28), int(below + 68), 2)
+            )
+            for l, r in edges
+        ]
+        self.assertEqual(lit(self.page("Tetris")), [True, True])
+        # half way out they are gone with the name
+        self.assertEqual(lit(self.page("Tetris", "", "1", ".7")), [False, False])
+        self.assertEqual(lit(self.page("The Legend of the Very Long Name That Fills It")), [False, False])
 
     def test_dark_and_out(self):
         x, y, w, h, _ = close.card(1920, 1080, 1)
