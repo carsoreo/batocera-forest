@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question about Batocera itself
+    url: https://wiki.batocera.org
+    about: Emulators, controllers and settings that these add-ons do not touch

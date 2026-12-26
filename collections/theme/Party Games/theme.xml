@@ -1,0 +1,20 @@
+<!-- The list Party Games. All else is as the theme shows every list that somebody made; the colour is the one that was chosen -->
+<theme>
+	<formatVersion>7</formatVersion>
+	<include>./../custom-collections/theme.xml</include>
+
+	<view name="detailed">
+		<textlist name="gamelist">
+			<selectorColor>187542</selectorColor>
+			<selectedColor>F3F1EA</selectedColor>
+		</textlist>
+	</view>
+
+	<view name="grid">
+		<image name="gridtile.favorite"><color>187542ff</color></image>
+	</view>
+
+	<customView name="Tiles" inherits="grid">
+		<gridtile name="selected"><backgroundEdgeColor>2FA866</backgroundEdgeColor></gridtile>
+	</customView>
+</theme>

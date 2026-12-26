@@ -1,0 +1,20 @@
+# A tag v1.2.3 becomes a release with the archive that setup.sh fetches. See CONTRIBUTING.md
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262          # v4.4.0
+      # stops when setup.sh names another version or another checksum than this commit gives
+      - run: python3 tools/release.py --out dist --check "$GITHUB_REF_NAME"
+      - run: sudo apt-get update -q && sudo apt-get install -yq python3-pyqt5 python3-pil
+      - run: SLOW=1 /usr/bin/python3 -m unittest discover -s tests -v
+      - run: sudo /usr/bin/python3 -m unittest -v tests.test_setup_box
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes "What is new is in CHANGELOG.md."
+        env:
+          GH_TOKEN: ${{ github.token }}

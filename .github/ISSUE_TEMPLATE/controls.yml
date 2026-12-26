@@ -1,0 +1,28 @@
+name: Wrong or missing controls
+description: The controls picture says something else than the game does, or there is none
+labels: [mapping]
+body:
+  - type: input
+    id: system
+    attributes:
+      label: Console and emulator, or the Steam game
+      placeholder: Nintendo 64, libretro, mupen64plus-next
+    validations: {required: true}
+  - type: input
+    id: pad
+    attributes:
+      label: Your controller
+      placeholder: 8BitDo Ultimate 2C
+    validations: {required: true}
+  - type: textarea
+    id: buttons
+    attributes:
+      label: Which button does what?
+      description: "By the name that is printed on the controller. For example: LB is Z, the picture says L."
+    validations: {required: true}
+  - type: dropdown
+    id: settings
+    attributes:
+      label: Did you change the controls yourself, in Batocera or in the emulator?
+      options: ["No", "Yes"]
+    validations: {required: true}

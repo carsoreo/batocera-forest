@@ -1,0 +1,25 @@
+name: tests
+# once for a change, not once for the push and once more for the pull request; a newer push ends the run before it
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/img/**"]
+  pull_request:
+    paths-ignore: ["docs/img/**"]
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262          # v4.4.0
+      # for the tests that draw; the box has both, and the rest is the standard library
+      - run: sudo apt-get update -q && sudo apt-get install -yq python3-pyqt5 python3-pil xvfb
+      # SLOW: a shared runner is not held to the 50 ms of the start hook
+      - run: SLOW=1 /usr/bin/python3 -m unittest discover -s tests -v
+      # a system of its own to install on, and the page over the menu: only root may mount one, and write to /var/run
+      - run: sudo /usr/bin/python3 -m unittest -v tests.test_setup_box tests.test_game_start.OneAfterTheOther
+      - run: shellcheck -S warning setup.sh

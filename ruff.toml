@@ -1,0 +1,2 @@
+# ruff format: one statement on a line
+line-length = 120

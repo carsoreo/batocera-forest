@@ -1,0 +1,35 @@
+<!-- The list Surprise Me. All else is as the theme shows every list that somebody made; the colour is the one that was chosen -->
+<theme>
+	<formatVersion>7</formatVersion>
+	<include>./../custom-collections/theme.xml</include>
+
+	<!-- one entry that starts at once: no count of games, and "Open" where the others say "Browse games" -->
+	<view name="system">
+		<text name="systemInfo"><pos>0.2828125 2</pos></text>
+		<text name="browseGames" extra="static">
+			<text>Open</text>
+			<pos>0.305208 0.921296</pos>
+			<origin>0 0.5</origin>
+			<maxSize>1 0.05</maxSize>
+			<color>F3F1EA</color>
+			<fontPath>./../_inc/fonts/RedHatDisplay-Medium.ttf</fontPath>
+			<fontSize>0.019</fontSize>
+			<alignment>left</alignment>
+		</text>
+	</view>
+
+	<view name="detailed">
+		<textlist name="gamelist">
+			<selectorColor>187542</selectorColor>
+			<selectedColor>F3F1EA</selectedColor>
+		</textlist>
+	</view>
+
+	<view name="grid">
+		<image name="gridtile.favorite"><color>187542ff</color></image>
+	</view>
+
+	<customView name="Tiles" inherits="grid">
+		<gridtile name="selected"><backgroundEdgeColor>2FA866</backgroundEdgeColor></gridtile>
+	</customView>
+</theme>

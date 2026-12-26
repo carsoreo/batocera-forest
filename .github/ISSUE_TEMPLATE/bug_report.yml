@@ -1,0 +1,44 @@
+name: Something does not work
+description: A feature does something else than its description says
+labels: [bug]
+body:
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Which feature?
+      options: [quick-panel, controls-card, controller-check, game-close, game-saver, song-card, achievement-card, achievement-sync, collections, unlocked, sleep-timer, steam-games, menu-theme, accent, pads, chd, rvz, the installer, something else]
+    validations: {required: true}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: With the steps that lead there. A photo of the screen helps.
+    validations: {required: true}
+  - type: input
+    id: batocera
+    attributes:
+      label: Version of Batocera
+      description: "On the box: batocera-version"
+      placeholder: "42"
+    validations: {required: true}
+  - type: input
+    id: ours
+    attributes:
+      label: Version of batocera-forest
+      description: The file VERSION, or the date of your download
+    validations: {required: true}
+  - type: input
+    id: machine
+    attributes:
+      label: Machine, screen and controllers
+      placeholder: Mini PC with Intel graphics, 1920x1080 TV, two 8BitDo Ultimate 2C
+  - type: input
+    id: game
+    attributes:
+      label: Console, emulator and game, if it is about one
+  - type: textarea
+    id: check
+    attributes:
+      label: What python install.py --check says
+      description: Please take out names, addresses and keys before you send anything from your box.
+      render: text

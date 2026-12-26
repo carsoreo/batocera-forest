@@ -1,0 +1,2017 @@
+{
+ "atari2600": {
+  "name": "Atari 2600",
+  "emulator": "libretro",
+  "core": "stella",
+  "buttons": {
+   "south": "Fire",
+   "east": "Trigger",
+   "west": "Booster",
+   "select": "Select",
+   "start": "Reset",
+   "l1": "Left diff A",
+   "l2": "Left diff B",
+   "r1": "Right diffA",
+   "r2": "Right diffB",
+   "l3": "Color",
+   "r3": "B/W",
+   "dpad": "Joystick",
+   "lstick": "Joystick"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "atari5200": {
+  "name": "Atari 5200",
+  "emulator": "libretro",
+  "core": "a5200",
+  "buttons": {
+   "east": "Fire 1",
+   "south": "Fire 2",
+   "north": "#",
+   "west": "*",
+   "l1": "Keypad",
+   "r1": "0",
+   "l2": "3",
+   "r2": "1",
+   "l3": "7",
+   "r3": "5",
+   "select": "Pause",
+   "start": "Start",
+   "dpad": "Joystick",
+   "lstick": "Joystick",
+   "rstick": "Keypad 1-9"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "atari7800": {
+  "name": "Atari 7800",
+  "emulator": "libretro",
+  "core": "prosystem",
+  "buttons": {
+   "south": "1",
+   "east": "2",
+   "north": "Reset",
+   "select": "Select",
+   "start": "Pause",
+   "l1": "Left diff",
+   "r1": "Right diff",
+   "dpad": "Joystick",
+   "lstick": "Joystick",
+   "rstick": "2nd stick"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "lynx": {
+  "name": "Atari Lynx",
+  "emulator": "libretro",
+  "core": "mednafen_lynx",
+  "buttons": {
+   "south": "A",
+   "east": "B",
+   "l1": "Option 1",
+   "r1": "Option 2",
+   "select": "Rotate",
+   "start": "Pause",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "jaguar": {
+  "name": "Atari Jaguar",
+  "emulator": "bigpemu",
+  "core": "bigpemu",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "west": "C",
+   "north": "5",
+   "l1": "4",
+   "r1": "6",
+   "l2": "Hold: numbers",
+   "l3": "*",
+   "r3": "#",
+   "select": "Pause",
+   "start": "Option",
+   "dpad": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "r2 + north",
+    "Fast forward"
+   ]
+  ],
+  "sure": true
+ },
+ "c64": {
+  "name": "Commodore 64",
+  "emulator": "libretro",
+  "core": "vice_x64",
+  "buttons": {
+   "south": "Fire",
+   "east": "Up",
+   "west": "Space",
+   "north": "Turbo fire",
+   "l1": "Run/Stop",
+   "r1": "Restore",
+   "l2": "Warp",
+   "r2": "Shift",
+   "l3": "Swap port",
+   "select": "Keyboard",
+   "start": "Return",
+   "dpad": "Joystick",
+   "lstick": "Joystick",
+   "rstick": "F1/3/5/7"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "amiga500": {
+  "name": "Amiga 500",
+  "emulator": "libretro",
+  "core": "puae",
+  "buttons": {
+   "south": "Fire",
+   "east": "Up",
+   "west": "Space",
+   "north": "Left Alt",
+   "l1": "Esc",
+   "r1": "F1",
+   "l2": "Left click",
+   "r2": "Right clk",
+   "l3": "Joy/mouse",
+   "r3": "Status bar",
+   "select": "Keyboard",
+   "start": "Return",
+   "dpad": "Joystick",
+   "rstick": "Mouse"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "pcengine": {
+  "name": "PC Engine",
+  "emulator": "libretro",
+  "core": "pce",
+  "buttons": {
+   "east": "I",
+   "south": "II",
+   "select": "Select",
+   "start": "Run",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "nes": {
+  "name": "NES",
+  "emulator": "libretro",
+  "core": "fceumm",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "Turbo A",
+   "west": "Turbo B",
+   "l3": "A+B",
+   "r3": "Turbo A+B",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "gb": {
+  "name": "Game Boy",
+  "emulator": "libretro",
+  "core": "gambatte",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "Turbo A",
+   "west": "Turbo B",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "gbc": {
+  "name": "Game Boy Color",
+  "emulator": "libretro",
+  "core": "gambatte",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "Turbo A",
+   "west": "Turbo B",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "gba": {
+  "name": "Game Boy Advance",
+  "emulator": "libretro",
+  "core": "mgba",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "Turbo A",
+   "west": "Turbo B",
+   "l1": "L",
+   "r1": "R",
+   "l2": "Turbo L",
+   "r2": "Turbo R",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "snes": {
+  "name": "Super Nintendo",
+  "emulator": "libretro",
+  "core": "snes9x",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "X",
+   "west": "Y",
+   "l1": "L",
+   "r1": "R",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "n64": {
+  "name": "Nintendo 64",
+  "emulator": "libretro",
+  "core": "mupen64plus-next",
+  "buttons": {
+   "south": "A",
+   "west": "B",
+   "l2": "Z",
+   "l1": "L",
+   "r1": "R",
+   "r2": "Hold: C buttons",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "Stick",
+   "rstick": "C buttons"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "also": {
+   "mupen64plus": {
+    "buttons": {
+     "south": "A",
+     "west": "B",
+     "east": "C right",
+     "north": "C up",
+     "l2": "Z",
+     "l1": "L",
+     "r1": "R",
+     "start": "Start",
+     "dpad": "D-pad",
+     "lstick": "Stick",
+     "rstick": "C buttons"
+    },
+    "hotkeys": [
+     [
+      "home + start",
+      "Quit"
+     ],
+     [
+      "home + south",
+      "Pause"
+     ],
+     [
+      "home + west",
+      "Save state"
+     ],
+     [
+      "home + north",
+      "Load state"
+     ]
+    ]
+   }
+  },
+  "without": {
+   "r2": {
+    "l1": "Z",
+    "l2": "L"
+   }
+  },
+  "with": {
+   "n64": {
+    "south": "A",
+    "east": "B",
+    "north": "C up",
+    "west": "C left",
+    "l2": "C down",
+    "r2": "C right",
+    "select": "Z",
+    "l1": "L",
+    "r1": "R",
+    "start": "Start",
+    "dpad": "D-pad",
+    "lstick": "Stick"
+   }
+  }
+ },
+ "gamecube": {
+  "name": "GameCube",
+  "emulator": "dolphin",
+  "core": "dolphin",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "X",
+   "west": "Y",
+   "l1": "Z",
+   "r1": "Z",
+   "l2": "L",
+   "r2": "R",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "Stick",
+   "rstick": "C-Stick"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "guitar": "Donkey Konga 1-3 are bongo games; the guitar is no use there.",
+  "with": {
+   "gamecube": {
+    "east": "A",
+    "south": "B",
+    "north": "X",
+    "west": "Y",
+    "l1": "L",
+    "r1": "R",
+    "start": "Start",
+    "dpad": "D-pad",
+    "lstick": "Stick",
+    "rstick": "C-Stick"
+   }
+  },
+  "without": {
+   "l2": {
+    "l1": "L"
+   },
+   "r2": {
+    "r1": "R"
+   }
+  }
+ },
+ "wii": {
+  "name": "Wii",
+  "emulator": "dolphin",
+  "core": "dolphin",
+  "buttons": {
+   "south": "A",
+   "east": "B",
+   "west": "1",
+   "north": "2",
+   "l1": "-",
+   "r1": "+",
+   "select": "Home",
+   "dpad": "D-pad",
+   "lstick": "Pointer",
+   "rstick": "Tilt"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "guitar": "Guitar Hero 3 needs a guitar profile and use_pad_profiles for that game; untested. See mapping.md."
+ },
+ "nds": {
+  "name": "Nintendo DS",
+  "emulator": "melonds",
+  "core": "melonds",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "X",
+   "west": "Y",
+   "l1": "L",
+   "r1": "R",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "rstick": "Stylus",
+   "r3": "Tap"
+  },
+  "only with": {
+   "/userdata/system/configs/evmapy/nds.keys": [
+    "rstick",
+    "r3"
+   ]
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true,
+  "also": {
+   "libretro/desmume": {
+    "buttons": {
+     "east": "A",
+     "south": "B",
+     "north": "X",
+     "west": "Y",
+     "l1": "L",
+     "r1": "R",
+     "l2": "Lid",
+     "select": "Select",
+     "start": "Start",
+     "dpad": "D-pad",
+     "rstick": "Stylus",
+     "r2": "Tap",
+     "l3": "Microphone",
+     "r3": "Screens"
+    },
+    "hotkeys": [
+     [
+      "home + start",
+      "Quit"
+     ],
+     [
+      "home + south",
+      "Menu"
+     ],
+     [
+      "home + west",
+      "Save state"
+     ],
+     [
+      "home + north",
+      "Load state"
+     ],
+     [
+      "home + right",
+      "Fast forward"
+     ],
+     [
+      "home + up/down",
+      "Save slot"
+     ]
+    ]
+   },
+   "libretro/melonds": {
+    "buttons": {
+     "east": "A",
+     "south": "B",
+     "north": "X",
+     "west": "Y",
+     "l1": "L",
+     "r1": "R",
+     "select": "Select",
+     "start": "Start",
+     "dpad": "D-pad",
+     "rstick": "Stylus",
+     "l2": "Microphone",
+     "r2": "Screens",
+     "l3": "Lid",
+     "r3": "Tap"
+    },
+    "hotkeys": [
+     [
+      "home + start",
+      "Quit"
+     ],
+     [
+      "home + south",
+      "Menu"
+     ],
+     [
+      "home + west",
+      "Save state"
+     ],
+     [
+      "home + north",
+      "Load state"
+     ],
+     [
+      "home + right",
+      "Fast forward"
+     ],
+     [
+      "home + up/down",
+      "Save slot"
+     ]
+    ]
+   }
+  }
+ },
+ "3ds": {
+  "name": "Nintendo 3DS",
+  "emulator": "azahar",
+  "core": "azahar",
+  "buttons": {
+   "east": "A",
+   "south": "B",
+   "north": "X",
+   "west": "Y",
+   "l1": "L",
+   "r1": "R",
+   "l2": "ZL",
+   "r2": "ZR",
+   "select": "Select",
+   "start": "Start",
+   "home": "Home",
+   "r3": "Tap",
+   "dpad": "D-pad",
+   "lstick": "Circle Pad",
+   "rstick": "Stylus"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + l2",
+    "Swap screens"
+   ],
+   [
+    "home + r2",
+    "Screen layout"
+   ],
+   [
+    "home + east",
+    "Reset"
+   ]
+  ],
+  "sure": true
+ },
+ "megadrive": {
+  "name": "Mega Drive",
+  "emulator": "libretro",
+  "core": "genesisplusgx",
+  "buttons": {
+   "west": "A",
+   "south": "B",
+   "east": "C",
+   "l1": "X",
+   "north": "Y",
+   "r1": "Z",
+   "select": "Mode",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "megacd": {
+  "name": "Mega CD",
+  "emulator": "libretro",
+  "core": "genesisplusgx",
+  "buttons": {
+   "west": "A",
+   "south": "B",
+   "east": "C",
+   "l1": "X",
+   "north": "Y",
+   "r1": "Z",
+   "select": "Mode",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "sega32x": {
+  "name": "Sega 32X",
+  "emulator": "libretro",
+  "core": "picodrive",
+  "buttons": {
+   "west": "A",
+   "south": "B",
+   "east": "C",
+   "l1": "X",
+   "north": "Y",
+   "r1": "Z",
+   "select": "Mode",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "mastersystem": {
+  "name": "Master System",
+  "emulator": "libretro",
+  "core": "genesisplusgx",
+  "buttons": {
+   "south": "1",
+   "east": "2",
+   "start": "Pause",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "gamegear": {
+  "name": "Game Gear",
+  "emulator": "libretro",
+  "core": "genesisplusgx",
+  "buttons": {
+   "south": "1",
+   "east": "2",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "dreamcast": {
+  "name": "Dreamcast",
+  "emulator": "libretro",
+  "core": "flycast",
+  "buttons": {
+   "south": "A",
+   "east": "B",
+   "west": "X",
+   "north": "Y",
+   "l2": "L",
+   "r2": "R",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "Stick"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "without": {
+   "r2": {
+    "l1": "L",
+    "r1": "R"
+   }
+  }
+ },
+ "psx": {
+  "name": "PlayStation",
+  "emulator": "libretro",
+  "core": "pcsx_rearmed",
+  "buttons": {
+   "l1": "L1",
+   "r1": "R1",
+   "l2": "L2",
+   "r2": "R2",
+   "south": "Cross",
+   "east": "Circle",
+   "west": "Square",
+   "north": "Triangle",
+   "select": "Select",
+   "start": "Start",
+   "dpad": "D-pad",
+   "lstick": "D-pad"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true
+ },
+ "ps2": {
+  "name": "PlayStation 2",
+  "emulator": "pcsx2",
+  "core": "pcsx2",
+  "buttons": {
+   "l1": "L1",
+   "r1": "R1",
+   "l2": "L2",
+   "r2": "R2",
+   "l3": "L3",
+   "r3": "R3",
+   "home": "Analog",
+   "dpad": "D-pad",
+   "lstick": "Left stick",
+   "rstick": "Right stick",
+   "south": "Cross",
+   "east": "Circle",
+   "west": "Square",
+   "north": "Triangle",
+   "select": "Select",
+   "start": "Start"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "guitar": "Guitar Hero II needs a per-game PCSX2 input profile (pad type Guitar); untested. See mapping.md."
+ },
+ "psp": {
+  "name": "PSP",
+  "emulator": "ppsspp",
+  "core": "ppsspp",
+  "buttons": {
+   "l1": "L",
+   "r1": "R",
+   "dpad": "D-pad",
+   "lstick": "Stick",
+   "south": "Cross",
+   "east": "Circle",
+   "west": "Square",
+   "north": "Triangle",
+   "select": "Select",
+   "start": "Start"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + left",
+    "Rewind"
+   ]
+  ],
+  "sure": true
+ },
+ "prboom": {
+  "name": "Doom",
+  "emulator": "libretro",
+  "core": "prboom",
+  "buttons": {
+   "south": "Strafe",
+   "east": "Use",
+   "west": "Run",
+   "north": "Fire",
+   "l1": "Strafe L",
+   "r1": "Strafe R",
+   "l2": "Prev gun",
+   "r2": "Next gun",
+   "l3": "Run on/off",
+   "r3": "Turn 180",
+   "select": "Map",
+   "start": "Menu",
+   "dpad": "Move",
+   "lstick": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": false
+ },
+ "mrboom": {
+  "name": "Mr.Boom",
+  "emulator": "libretro",
+  "core": "mrboom",
+  "buttons": {
+   "dpad": "Move",
+   "lstick": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + right",
+    "Fast forward"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": false
+ },
+ "sdlpop": {
+  "name": "Prince of Persia",
+  "emulator": "sdlpop",
+  "core": "sdlpop",
+  "buttons": {
+   "south": "Crouch",
+   "north": "Jump",
+   "west": "Action",
+   "dpad": "Move",
+   "lstick": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + south",
+    "Menu"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + east",
+    "Reset"
+   ]
+  ],
+  "sure": false
+ },
+ "pygame": {
+  "name": "Retro Trivia",
+  "emulator": "pygame",
+  "core": "pygame",
+  "buttons": {
+   "south": "B key",
+   "east": "A key",
+   "west": "Y key",
+   "north": "X key",
+   "l1": "L key",
+   "r1": "R key",
+   "l2": "M key",
+   "r2": "S key",
+   "l3": "N key",
+   "r3": "T key",
+   "select": "Space",
+   "start": "Enter",
+   "dpad": "Arrows",
+   "lstick": "Keypad",
+   "rstick": "Mouse"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false
+ },
+ "flatpak": {
+  "name": "Microsoft Edge",
+  "emulator": "flatpak",
+  "core": "flatpak",
+  "buttons": {
+   "south": "Back",
+   "east": "Click",
+   "west": "Reload",
+   "north": "Right clk",
+   "l1": "Prev tab",
+   "r1": "Next tab",
+   "l2": "Page up",
+   "r2": "Page down",
+   "start": "Fullscreen",
+   "dpad": "Scroll",
+   "lstick": "Pointer"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false
+ },
+ "ports": {
+  "name": "Ports",
+  "emulator": "sh",
+  "core": "sh",
+  "buttons": {},
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false,
+  "guitar": "Clone Hero has a guitar setup of its own."
+ },
+ "steam": {
+  "name": "Steam",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {},
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false
+ },
+ "moonlight": {
+  "name": "Moonlight",
+  "emulator": "moonlight",
+  "core": "moonlight",
+  "buttons": {},
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false
+ },
+ "wii:side": {
+  "name": "Wii",
+  "emulator": "dolphin",
+  "core": "dolphin",
+  "buttons": {
+   "south": "1",
+   "east": "2",
+   "west": "A",
+   "north": "B",
+   "l1": "-",
+   "r1": "+",
+   "l2": "Shake",
+   "select": "Home",
+   "dpad": "D-pad",
+   "lstick": "Pointer",
+   "rstick": "Tilt"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "guitar": "Guitar Hero 3 needs a guitar profile and use_pad_profiles for that game; untested. See mapping.md."
+ },
+ "wii:nunchuk": {
+  "name": "Wii",
+  "emulator": "dolphin",
+  "core": "dolphin",
+  "buttons": {
+   "south": "A",
+   "east": "B",
+   "west": "1",
+   "north": "2",
+   "r1": "Shake",
+   "l2": "C",
+   "r2": "Z",
+   "select": "-",
+   "start": "+",
+   "l3": "Home",
+   "dpad": "D-pad",
+   "lstick": "Stick",
+   "rstick": "Pointer"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ],
+   [
+    "home + west",
+    "Save state"
+   ],
+   [
+    "home + north",
+    "Load state"
+   ],
+   [
+    "home + up/down",
+    "Save slot"
+   ]
+  ],
+  "sure": true,
+  "guitar": "Guitar Hero 3 needs a guitar profile and use_pad_profiles for that game; untested. See mapping.md."
+ },
+ "steam/Stardew Valley": {
+  "name": "Stardew Valley",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Action",
+   "west": "Use tool",
+   "north": "Crafting",
+   "east": "Menu",
+   "select": "Journal",
+   "start": "Menu",
+   "l2": "Switch item",
+   "r2": "Switch item",
+   "l1": "Switch toolbar",
+   "r1": "Switch toolbar",
+   "rstick": "Cursor",
+   "r3": "Chat",
+   "lstick": "Move",
+   "dpad": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/The Binding of Isaac Rebirth": {
+  "name": "The Binding of Isaac",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Shoot",
+   "east": "Shoot",
+   "west": "Shoot",
+   "north": "Shoot",
+   "rstick": "Shoot",
+   "l1": "Bomb",
+   "l2": "Use item",
+   "r1": "Card or pill",
+   "r2": "Swap, hold: drop",
+   "select": "Map",
+   "start": "Pause",
+   "lstick": "Move",
+   "dpad": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Terraria": {
+  "name": "Terraria",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "r2": "Use item",
+   "l2": "Jump",
+   "east": "Interact, grapple",
+   "south": "Mount",
+   "west": "Lock on",
+   "north": "Inventory",
+   "l1": "Previous item",
+   "r1": "Next item",
+   "dpad": "Hotbar items",
+   "lstick": "Move",
+   "rstick": "Aim",
+   "l3": "Auto select",
+   "r3": "Smart cursor",
+   "select": "Minimap",
+   "start": "Map"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Slay the Spire": {
+  "name": "Slay the Spire",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Select",
+   "east": "Back",
+   "west": "Top panel",
+   "north": "End turn",
+   "l1": "Deck",
+   "l2": "Draw pile",
+   "r2": "Discard pile",
+   "r1": "Exhaust pile",
+   "select": "Map",
+   "start": "Settings",
+   "lstick": "Navigate",
+   "dpad": "Navigate",
+   "rstick": "Scroll"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Slay the Spire 2": {
+  "name": "Slay the Spire 2",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Select",
+   "east": "Back",
+   "west": "Top panel",
+   "north": "End turn",
+   "l1": "Deck",
+   "l2": "Draw pile",
+   "r2": "Discard pile",
+   "r1": "Exhaust pile",
+   "select": "Map",
+   "start": "Pause",
+   "lstick": "Navigate",
+   "dpad": "Navigate"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Enter the Gungeon": {
+  "name": "Enter the Gungeon",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "east": "Dodge roll",
+   "l1": "Dodge roll",
+   "south": "Interact",
+   "west": "Reload",
+   "r1": "Shoot",
+   "r2": "Use item",
+   "l2": "Map",
+   "l3": "both for blank",
+   "r3": "both for blank",
+   "dpad": "Hold down: drop gun",
+   "lstick": "Move",
+   "rstick": "Aim",
+   "start": "Pause"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Hollow Knight": {
+  "name": "Hollow Knight",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Jump",
+   "west": "Attack",
+   "east": "Focus, cast",
+   "north": "Dream nail",
+   "r1": "Quick cast",
+   "r2": "Dash",
+   "l2": "Super dash",
+   "l1": "Quick map",
+   "select": "Inventory",
+   "start": "Pause",
+   "rstick": "Look",
+   "lstick": "Move",
+   "dpad": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/SpeedRunners": {
+  "name": "SpeedRunners",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Jump",
+   "west": "Grapple",
+   "north": "Slide",
+   "east": "Use item",
+   "r2": "Boost",
+   "r1": "Taunt",
+   "select": "Player info",
+   "start": "Pause",
+   "lstick": "Move",
+   "dpad": "Move"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Rivals of Aether": {
+  "name": "Rivals of Aether",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Attack",
+   "east": "Strong",
+   "west": "Special",
+   "north": "Jump",
+   "rstick": "Strong",
+   "dpad": "Taunt",
+   "l1": "Dodge, parry",
+   "l2": "Dodge, parry",
+   "r1": "Dodge, parry",
+   "r2": "Dodge, parry",
+   "lstick": "Move",
+   "start": "Pause"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Don't Starve": {
+  "name": "Don't Starve",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Action",
+   "east": "Other action",
+   "west": "Attack",
+   "north": "Inspect",
+   "l1": "Turn camera",
+   "r1": "Turn camera",
+   "l2": "Crafting",
+   "r2": "Inventory",
+   "rstick": "Choose item",
+   "dpad": "Use / drop item",
+   "lstick": "Move",
+   "select": "Map",
+   "start": "Pause"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Don't Starve Together": {
+  "name": "Don't Starve Together",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Action",
+   "east": "Other action",
+   "west": "Attack",
+   "north": "Inspect",
+   "l1": "Turn camera",
+   "r1": "Turn camera",
+   "l2": "Crafting",
+   "r2": "Inventory",
+   "rstick": "Choose item",
+   "dpad": "Use / drop item",
+   "lstick": "Move",
+   "select": "Map",
+   "start": "Pause"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Hotline Miami": {
+  "name": "Hotline Miami",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "r2": "Attack",
+   "l2": "Pick up, throw",
+   "r1": "Pick up, throw",
+   "south": "Finish",
+   "l1": "Hold: look",
+   "rstick": "Aim",
+   "r3": "Lock on",
+   "lstick": "Move",
+   "select": "Pause",
+   "start": "Select"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Hotline Miami 2 Wrong Number": {
+  "name": "Hotline Miami 2",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "l1": "Hold: look",
+   "rstick": "Aim",
+   "r3": "Lock on"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": false,
+  "open": "Attack, throw and finish were in no source; most likely as in the first game: RT, LT or RB, A. Look in the game, add them, then set sure to true."
+ },
+ "steam/Hyper Light Drifter": {
+  "name": "Hyper Light Drifter",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Dash",
+   "west": "Sword",
+   "east": "Switch gun",
+   "north": "Interact",
+   "l2": "Aim",
+   "r2": "Shoot",
+   "l1": "Heal",
+   "r1": "Special",
+   "dpad": "Down: sit",
+   "lstick": "Move",
+   "select": "Map, inventory",
+   "start": "Menu"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ },
+ "steam/Spelunky": {
+  "name": "Spelunky",
+  "emulator": "steam",
+  "core": "steam",
+  "buttons": {
+   "south": "Jump",
+   "west": "Whip",
+   "east": "Bomb",
+   "north": "Rope",
+   "r2": "Run",
+   "r1": "Door, buy",
+   "lstick": "Move",
+   "start": "Pause"
+  },
+  "hotkeys": [
+   [
+    "home + start",
+    "Quit"
+   ]
+  ],
+  "sure": true
+ }
+}

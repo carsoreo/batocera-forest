@@ -1,0 +1,17 @@
+{
+  "systems": ["n64", "gamecube", "wii", "snes", "dreamcast", "mrboom", "fbneo", "mame", "naomi"],
+  "most": 60,
+  "always": {
+    "n64": ["Bomberman 64: The Second Attack!", "Gauntlet Legends", "Mario Kart 64", "Mario Party", "Mario Party 2", "Mario Party 3", "Mario Tennis", "Super Smash Bros.", "The New Tetris", "Worms Armageddon"],
+    "gamecube": ["Gauntlet: Dark Legacy", "Kirby Air Ride", "Mario Party 4", "Mario Party 5", "Mario Party 6", "Mario Party 7", "Mario Power Tennis", "Mario Superstar Baseball", "Super Mario Strikers", "Super Monkey Ball", "Super Monkey Ball 2", "WarioWare, Inc.: Mega Party Game$!"],
+    "wii": ["Mario Kart Wii", "Mario Strikers Charged Football"],
+    "snes": ["Looney Tunes B-Ball", "NBA Hang Time", "Saturday Night Slam Masters", "Super Bomberman", "Super Bomberman 2", "Super Bomberman 3"],
+    "mrboom": ["MrBoom"]
+  },
+  "never": {
+    "n64": ["Banjo-Tooie", "International Superstar Soccer 98", "Jet Force Gemini", "Turok 2: Seeds of Evil", "WCW nWo Revenge", "WWF WrestleMania 2000"],
+    "gamecube": ["Geist", "Metroid Prime 2: Echoes", "Phantasy Star Online Episode I & II", "Pokémon Colosseum", "Pokémon XD: Gale of Darkness", "Tales of Symphonia", "The Legend of Zelda: Four Swords Adventures", "The Simpsons: Hit & Run"],
+    "wii": ["Monster Hunter Tri"],
+    "dreamcast": ["Daytona USA", "Fur Fighters", "Virtua Tennis"]
+  }
+}

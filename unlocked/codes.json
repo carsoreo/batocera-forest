@@ -1,0 +1,863 @@
+{
+ "gamecube": {
+  "GNZE69": {
+   "name": "NBA Street Vol. 2",
+   "unlocks": "players and rewards",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock All Rewards",
+     "lines": [
+      "02377AA0 000DFFFF"
+     ]
+    }
+   ]
+  },
+  "GALE01": {
+   "name": "Super Smash Bros. Melee",
+   "unlocks": "characters, stages and trophies",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock All Characters and Stages [Datel]"
+    },
+    {
+     "type": "gecko",
+     "title": "Unlock All 293 Trophies [Datel]"
+    }
+   ],
+   "revision": 2
+  },
+  "G3FE69": {
+   "name": "TimeSplitters: Future Perfect",
+   "unlocks": "characters, levels and modes",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Game 100% Complete [Codejunkies]",
+     "lines": [
+      "02503488 0011FFFF",
+      "08502D34 00000004",
+      "20150006 00000000",
+      "08502F2C 00000004",
+      "201B0006 00000000"
+     ]
+    }
+   ]
+  },
+  "GNWE69": {
+   "name": "Def Jam: Fight for NY",
+   "unlocks": "points to buy everything in the shop",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "Max/Infinite Reward Points"
+    }
+   ]
+  },
+  "GM4P01": {
+   "name": "Mario Kart: Double Dash!!",
+   "unlocks": "characters, karts and cups",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "Open Characters/Courses"
+    },
+    {
+     "type": "ar",
+     "title": "Open All Karts"
+    }
+   ]
+  },
+  "GFTE01": {
+   "name": "Mario Golf: Toadstool Tour",
+   "unlocks": "players and courses",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "Unlock All Players"
+    },
+    {
+     "type": "ar",
+     "title": "Unlock All Normal Tours & Courses"
+    }
+   ]
+  },
+  "GFZE01": {
+   "name": "F-Zero GX",
+   "unlocks": "vehicles, cups and AX tracks",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "All Vehicles Unlocked"
+    },
+    {
+     "type": "ar",
+     "title": "Beat All Cups (unlock Master class/Diamond Cup)"
+    },
+    {
+     "type": "ar",
+     "title": "Unlock AX Cup Tracks"
+    }
+   ]
+  },
+  "GOME01": {
+   "name": "Mario Power Tennis",
+   "unlocks": "characters, minigames and modes",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "All Characters Unlocked [Codejunkies]"
+    },
+    {
+     "type": "gecko",
+     "title": "All Minigames Unlocked [Glitch]"
+    },
+    {
+     "type": "gecko",
+     "title": "Unlock Event Games [Glitch]"
+    },
+    {
+     "type": "ar",
+     "title": "All Trophies Earned"
+    }
+   ]
+  },
+  "GZWE01": {
+   "name": "WarioWare, Inc.: Mega Party Game$!",
+   "unlocks": "games for several players",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "All Multi-player Games Unlocked [Codejunkies]",
+     "lines": [
+      "04262B60 FFFFFFFF"
+     ]
+    }
+   ]
+  },
+  "GP7E01": {
+   "name": "Mario Party 7",
+   "unlocks": "everything",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "QOL - Unlock Everything [gamemasterplc]"
+    }
+   ]
+  },
+  "GMPE01": {
+   "name": "Mario Party 4",
+   "unlocks": "everything",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "QOL - Unlock Everything [gamemasterplc]"
+    },
+    {
+     "type": "ar",
+     "title": "All Mini Games Unlocked [Datel]"
+    }
+   ]
+  },
+  "GP5E01": {
+   "name": "Mario Party 5",
+   "unlocks": "everything",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "QOL - Unlock Everything"
+    },
+    {
+     "type": "ar",
+     "title": "All Mini-Games Unlocked [Datel]"
+    }
+   ]
+  },
+  "GP6E01": {
+   "name": "Mario Party 6",
+   "unlocks": "everything",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "QOL - Unlock Everything [gamemasterplc]"
+    }
+   ]
+  },
+  "GYQE01": {
+   "name": "Mario Superstar Baseball",
+   "unlocks": "everything",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock Everything [PeacockSlayer, LittleCoaks]",
+     "lines": [
+      "000E870E 00000002",
+      "000E8710 00050003",
+      "000E8716 00050001",
+      "00361680 00290001",
+      "003616B0 00000001",
+      "00361B20 00350001",
+      "00361C04 00030001",
+      "00361C14 00010001"
+     ]
+    }
+   ]
+  },
+  "GMBE8P": {
+   "name": "Super Monkey Ball",
+   "unlocks": "points to buy the party games",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Max Play Points",
+     "lines": [
+      "042F1FBC 05F5E0FF"
+     ]
+    }
+   ]
+  },
+  "GM2E8P": {
+   "name": "Super Monkey Ball 2",
+   "unlocks": "points to buy the party games",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "Max Play Points",
+     "lines": [
+      "0462A29A 0001869F"
+     ]
+    }
+   ]
+  },
+  "GKYE01": {
+   "name": "Kirby Air Ride",
+   "unlocks": "all three checklists",
+   "codes": [
+    {
+     "type": "ar",
+     "title": "City Trail Checklist Complete",
+     "lines": [
+      "025369FC 003BFFFF"
+     ]
+    },
+    {
+     "type": "ar",
+     "title": "Air Ride Checklist Complete",
+     "lines": [
+      "025367BC 003BFFFF"
+     ]
+    },
+    {
+     "type": "ar",
+     "title": "Top Ride Checklist Complete",
+     "lines": [
+      "025368D4 003BFFFF"
+     ]
+    }
+   ]
+  }
+ },
+ "wii": {
+  "RSBE01": {
+   "name": "Super Smash Bros. Brawl",
+   "unlocks": "characters, stages and trophies",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock Everything. (Except for Subspace Emissary) [WiiMaster]",
+     "lines": [
+      "42000000 90000000",
+      "0417B640 FFFFFFFF",
+      "0417B644 FFFFFFFF",
+      "42000000 90000000",
+      "0417B658 FFFFFFFF",
+      "42000000 90000000",
+      "0817BE80 80638063",
+      "21100004 00000000",
+      "42000000 90000000",
+      "0817C398 80638063",
+      "215D0004 00000000",
+      "42000000 90000000",
+      "0817CB68 02020202",
+      "201F0004 00000000",
+      "E0000000 80008000"
+     ]
+    }
+   ]
+  },
+  "SUKE01": {
+   "name": "Kirby's Return to Dream Land",
+   "unlocks": "levels and worlds",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "All Levels Unlocked [Bully@Wiiplaza]",
+     "lines": [
+      "C2243A98 00000002",
+      "39800001 99830008",
+      "88630008 00000000"
+     ]
+    },
+    {
+     "type": "onframe",
+     "title": "Bypass Metafortress [crediar]"
+    },
+    {
+     "type": "gecko",
+     "title": "All Worlds Unlocked [Bully@Wiiplaza]",
+     "lines": [
+      "046E7054 60000000"
+     ]
+    }
+   ]
+  },
+  "RMBE01": {
+   "name": "Mario Super Sluggers",
+   "unlocks": "characters",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock all Characters (Challenge)",
+     "lines": [
+      "08E55AE8 02020202",
+      "20110004 00000000",
+      "02E559D6 00000202",
+      "02E559D8 00000202",
+      "00E559DC 00000002",
+      "02E559DE 00000202",
+      "02E559E0 00000202"
+     ]
+    },
+    {
+     "type": "gecko",
+     "title": "All Marked Star Players",
+     "lines": [
+      "00E55AE7 00000001",
+      "08E559E8 01010101",
+      "20090004 00000000"
+     ]
+    }
+   ]
+  },
+  "SMNE01": {
+   "name": "New Super Mario Bros. Wii",
+   "unlocks": "worlds",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "All Worlds Unlocked [Bully@Wiiplaza]",
+     "lines": [
+      "C20CE354 00000002",
+      "38000001 98030032",
+      "60000000 00000000"
+     ]
+    }
+   ]
+  },
+  "RMCE01": {
+   "name": "Mario Kart Wii",
+   "unlocks": "characters, karts and cups, once a licence is made",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "Unlock Everything [Volderbeek]",
+     "lines": [
+      "48000000 809B8F88",
+      "DE000000 90009380",
+      "5A010000 00009034",
+      "32000000 FFFFFFFF",
+      "14000000 FFFFFFFF",
+      "32000004 031FFFFC",
+      "14000004 031FFFFC",
+      "E0000000 80008000"
+     ]
+    }
+   ]
+  },
+  "R4QE01": {
+   "name": "Mario Strikers Charged",
+   "unlocks": "captains and stadiums",
+   "codes": [
+    {
+     "type": "gecko",
+     "title": "All Captains/ Stadiums Unlocked [Bully@Wiiplaza]",
+     "lines": [
+      "C210FF88 00000002",
+      "3800FFFF B00386AC",
+      "60000000 00000000"
+     ]
+    },
+    {
+     "type": "gecko",
+     "title": "All Striker Challenges Completed [Bully@Wiiplaza]",
+     "lines": [
+      "C210FEA8 00000002",
+      "3860FFFF 907F0068",
+      "60000000 00000000"
+     ]
+    }
+   ]
+  }
+ },
+ "n64": {
+  "30C7AC507704072D": {
+   "name": "Conker's Bad Fur Day",
+   "unlocks": "chapters, scenes and characters for several players",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Access All Chapters, Scenes,& Multi-Player Characters",
+     "lines": [
+      "50000401 0000",
+      "800E9D01 00FF"
+     ]
+    }
+   ]
+  },
+  "DCBC50D109FD1AA3": {
+   "name": "GoldenEye 007",
+   "unlocks": "levels, stages and characters for several players",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Everything Unlocked Save File 1",
+     "lines": [
+      "50002902 0000",
+      "810699EE FFFF"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "All 64 Characters In Multi Player",
+     "lines": [
+      "8002B197 0040"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Enable All Levels & In-Built Cheat Menu",
+     "lines": [
+      "8006992E FFFF",
+      "80069930 FFFF",
+      "80069967 FFFF",
+      "8006996C FFFF",
+      "80069971 FFFF",
+      "80069976 FFFF",
+      "8006997B FFFF",
+      "8006992F FFFF",
+      "80069965 FFFF",
+      "8006996A FFFF",
+      "8006996F FFFF",
+      "80069974 FFFF",
+      "80069979 FFFF"
+     ]
+    }
+   ]
+  },
+  "DDF460CC3CA634C0": {
+   "name": "Perfect Dark",
+   "unlocks": "missions, cheats and scenes",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "The Ultimate All In One",
+     "lines": [
+      "800884F3 0001",
+      "8008850E 0001",
+      "80088575 0001",
+      "50000302 0000",
+      "80088572 0001",
+      "8008858C 0001",
+      "8008858D 0001",
+      "800885A6 0001",
+      "800885A9 0001",
+      "800885C0 0001",
+      "800885DA 0001",
+      "800885DC 0001",
+      "800885F4 0001",
+      "800885F5 0001",
+      "8008860E 0001",
+      "80088610 0001",
+      "80088612 0001",
+      "80088628 0001",
+      "50000501 0000",
+      "80088642 0001",
+      "50000501 0000",
+      "8008865C 0001",
+      "50000501 0000",
+      "80088676 0001",
+      "50000501 0000",
+      "80088690 0001",
+      "50000501 0000",
+      "800886AA 0001",
+      "50000501 0000",
+      "800886C4 0001",
+      "50000501 0000",
+      "800886DE 0001",
+      "50000501 0000",
+      "800886F8 0001",
+      "50000501 0000",
+      "80088712 0001",
+      "50000501 0000",
+      "8008872C 0001",
+      "50000501 0000",
+      "80088746 0001",
+      "50000501 0000",
+      "80088760 0001",
+      "50000501 0000",
+      "8008877A 0001",
+      "50000501 0000",
+      "80088794 0001",
+      "50000501 0000",
+      "800887AE 0001",
+      "800A2219 0001",
+      "50003E02 0000",
+      "800A221D 0001",
+      "50000B01 0000",
+      "800ACCC9 0001",
+      "50000901 0000",
+      "800ACCD5 0001",
+      "50000401 0000",
+      "800ACCDF 0001",
+      "50000301 0000",
+      "800ACCE4 0001",
+      "800ACCE8 0001",
+      "800ACCE9 0001",
+      "800ACCEB 0001",
+      "800ACCEC 0001",
+      "50000901 0000",
+      "800ACCEE 0001",
+      "800ACCF8 0001",
+      "50002101 0000",
+      "800ACCFA 0001",
+      "800ACD12 0001",
+      "800ACD15 0001",
+      "800ACD16 0001",
+      "800ACDEA 0001",
+      "800ACD3A 0001"
+     ]
+    }
+   ]
+  },
+  "41F2B98FB458B466": {
+   "name": "Perfect Dark",
+   "unlocks": "missions, cheats and scenes",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "The Ultimate All In One",
+     "lines": [
+      "800884F3 0001",
+      "8008850E 0001",
+      "80088575 0001",
+      "50000302 0000",
+      "80088572 0001",
+      "8008858C 0001",
+      "8008858D 0001",
+      "800885A6 0001",
+      "800885A9 0001",
+      "800885C0 0001",
+      "800885DA 0001",
+      "800885DC 0001",
+      "800885F4 0001",
+      "800885F5 0001",
+      "8008860E 0001",
+      "80088610 0001",
+      "80088612 0001",
+      "80088628 0001",
+      "50000501 0000",
+      "80088642 0001",
+      "50000501 0000",
+      "8008865C 0001",
+      "50000501 0000",
+      "80088676 0001",
+      "50000501 0000",
+      "80088690 0001",
+      "50000501 0000",
+      "800886AA 0001",
+      "50000501 0000",
+      "800886C4 0001",
+      "50000501 0000",
+      "800886DE 0001",
+      "50000501 0000",
+      "800886F8 0001",
+      "50000501 0000",
+      "80088712 0001",
+      "50000501 0000",
+      "8008872C 0001",
+      "50000501 0000",
+      "80088746 0001",
+      "50000501 0000",
+      "80088760 0001",
+      "50000501 0000",
+      "8008877A 0001",
+      "50000501 0000",
+      "80088794 0001",
+      "50000501 0000",
+      "800887AE 0001",
+      "800A2219 0001",
+      "50003E02 0000",
+      "800A221D 0001",
+      "50000B01 0000",
+      "800ACCC9 0001",
+      "50000901 0000",
+      "800ACCD5 0001",
+      "50000401 0000",
+      "800ACCDF 0001",
+      "50000301 0000",
+      "800ACCE4 0001",
+      "800ACCE8 0001",
+      "800ACCE9 0001",
+      "800ACCEB 0001",
+      "800ACCEC 0001",
+      "50000901 0000",
+      "800ACCEE 0001",
+      "800ACCF8 0001",
+      "50002101 0000",
+      "800ACCFA 0001",
+      "800ACD12 0001",
+      "800ACD15 0001",
+      "800ACD16 0001",
+      "800ACDEA 0001",
+      "800ACD3A 0001"
+     ]
+    }
+   ]
+  },
+  "DBF4EA9D333E82C0": {
+   "name": "Snowboard Kids",
+   "unlocks": "medals, which open the later courses",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Access Gold Medals",
+     "lines": [
+      "50000602 0000",
+      "810ECA22 0101"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Enable Sinobin",
+     "lines": [
+      "8110AE5E 0100"
+     ]
+    }
+   ]
+  },
+  "930C29EA939245BF": {
+   "name": "Snowboard Kids 2",
+   "unlocks": "characters and boards",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Open Extra Characters & Snowboards",
+     "lines": [
+      "8125916E 0101",
+      "80259170 0001",
+      "8025915C 0001",
+      "8125915E 0101",
+      "81259160 0101"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "All Gold Medals",
+     "lines": [
+      "50000502 0000",
+      "81259130 0101"
+     ]
+    }
+   ]
+  },
+  "4E4B06401B49BCFB": {
+   "name": "WWF No Mercy",
+   "unlocks": "wrestlers, costumes and moves",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Characters,Costumes, & Moves",
+     "lines": [
+      "50000B02 0000",
+      "810BEE40 FFFF"
+     ]
+    }
+   ]
+  },
+  "53D440E77519B011": {
+   "name": "Diddy Kong Racing",
+   "unlocks": "levels",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Levels Completely Finished",
+     "lines": [
+      "50000904 0000",
+      "801FCAF7 00FF",
+      "801FCB1F 00FF",
+      "801FCB27 00FF",
+      "50000404 0000",
+      "801FCB2F 00FF",
+      "801FCB4F 00FF",
+      "50000804 0000",
+      "801FCB53 00FF"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Enable All Cheats",
+     "lines": [
+      "50000401 0000",
+      "810DFD9C FFFF"
+     ]
+    }
+   ]
+  },
+  "E402430DD2FCFC9D": {
+   "name": "Diddy Kong Racing",
+   "unlocks": "levels",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Levels Completely Finished",
+     "lines": [
+      "50000904 0000",
+      "801FD2E7 00FF",
+      "801FD30F 00FF",
+      "801FD317 00FF",
+      "50000404 0000",
+      "801FD31F 00FF",
+      "801FD33F 00FF",
+      "50000804 0000",
+      "801FD343 00FF"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Enable All Cheats",
+     "lines": [
+      "810E031C FFFF",
+      "810E031E FFFF"
+     ]
+    }
+   ]
+  },
+  "A7D015F82289AA43": {
+   "name": "Star Fox 64",
+   "unlocks": "medals, which open more vehicles in Versus",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Medals",
+     "lines": [
+      "50000802 0000",
+      "8116E6E0 7777"
+     ]
+    }
+   ]
+  },
+  "BA780BA00F21DB34": {
+   "name": "Star Fox 64",
+   "unlocks": "medals, which open more vehicles in Versus",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Medals",
+     "lines": [
+      "50000802 0000",
+      "81178870 7777"
+     ]
+    }
+   ]
+  },
+  "EDF419A8BF1904CC": {
+   "name": "Beetle Adventure Racing!",
+   "unlocks": "cars, tracks and levels for several players",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Multi-Player Unlock All Levels",
+     "lines": [
+      "50000901 0000",
+      "8002D000 0001"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Have All Cars",
+     "lines": [
+      "8002CFF7 000B"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Have All Tracks",
+     "lines": [
+      "8002CFF3 0006"
+     ]
+    }
+   ]
+  },
+  "07861842A12EBC9F": {
+   "name": "Excitebike 64",
+   "unlocks": "difficulties and special tracks",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Unlock Difficulties & All Special Tracks",
+     "lines": [
+      "810F2D50 FFFF"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Unlock Silver & Gold Cup",
+     "lines": [
+      "810F2D4E 0003"
+     ]
+    }
+   ]
+  },
+  "916B8B5B780B85A4": {
+   "name": "Super Smash Bros.",
+   "unlocks": "characters and the last stage",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Characters",
+     "lines": [
+      "810A4938 0FF0"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "VS. Mode Have Mushroom Kindom",
+     "lines": [
+      "800A4937 00FF"
+     ]
+    }
+   ]
+  },
+  "5001CF4FF30CB3BD": {
+   "name": "Mario Tennis",
+   "unlocks": "characters and courts",
+   "codes": [
+    {
+     "type": "gameshark",
+     "title": "Have All Characters Available",
+     "lines": [
+      "810653C8 FFFF"
+     ]
+    },
+    {
+     "type": "gameshark",
+     "title": "Have All Courts Available",
+     "lines": [
+      "810653CC FFFF"
+     ]
+    }
+   ]
+  }
+ }
+}
