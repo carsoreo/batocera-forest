@@ -81,6 +81,7 @@ OWN = "auto-lastplayed", "auto-allgames", "auto-favorites", "ports"
 PAINTED, PAINTED_ONLINE = (
     (
         *painted(LISTS, ("surprise",)),
+        "theme/Surprise Me/_inc/list.jpg",
         *("theme/%s/_inc/mainlogo.svg" % n for n in OWN),
         # the theme has none for these two, and their names would stand behind the logos
         *("theme/%s/theme.xml" % n for n in OWN[:2]),

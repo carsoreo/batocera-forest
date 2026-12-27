@@ -463,6 +463,12 @@ def builtin(text, port=9777):
         pass
 
 
+def home_menu_closes():
+    """what the home button opens over there: Kodi's own window, or the one that Arctic Fuse has in its place"""
+    for window in "shutdownmenu", "1170":
+        builtin("Dialog.Close(%s)" % window)
+
+
 ADDONS, GAMES, FENLIGHT = "/userdata/system/.kodi/addons/", "script.forest.games", "plugin.video.fenlight"
 SLEEP = "Window(Home).Property(fenlight.sleep_timer)"
 

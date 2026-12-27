@@ -260,11 +260,19 @@ class Scene:
         if self.logo:
             p.drawImage(int((w - self.logo.width()) / 2), int(h * 0.46 - self.logo.height() / 2), self.logo)
         else:
-            font = qt.font(int(80 * self.u), bold=True)
-            p.setFont(font)
             p.setPen(QtGui.QColor(look.CREAM))
             room = R(w * 0.1, h * 0.3, w * 0.8, h * 0.32)
-            p.drawText(room, int(Qt.AlignCenter | Qt.TextWordWrap), self.name)
+            # smaller for a very long name: what is higher or wider than its room would be cut through
+            for px in 80, 60, 46, 36:
+                p.setFont(qt.font(int(px * self.u), bold=True))
+                m = QtGui.QFontMetricsF(p.font())
+                most = int(room.height() / m.lineSpacing())
+                lines = qt.wrap(self.name, lambda line: m.horizontalAdvance(line) <= room.width())
+                if len(lines) <= most and all(m.horizontalAdvance(line) <= room.width() for line in lines):
+                    break
+            if len(lines) > most:
+                lines[most - 1 :] = [" ".join(lines[most - 1 :])]
+            p.drawText(room, int(Qt.AlignCenter), "\n".join(qt.short(m, line, room.width()) for line in lines))
         p.end()
         return im
 

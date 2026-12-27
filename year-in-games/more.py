@@ -411,10 +411,11 @@ class Finds(More):
         self.sides = []
         for keys in (y.new, y.old):
             some = [g for g in y.games if g.key in keys]
-            tiles = [cover(g, 118, 150, self.scale, POPS[i % 5], True, 6) for i, g in enumerate(some[:8])]
+            tiles = [cover(g, 94, 120, self.scale, POPS[i % 5], True, 5) for i, g in enumerate(some[:8])]
             self.sides.append((len(some), tiles))
         a, b = (n for n, _ in self.sides)
-        self.lean = max(-9, min(9, 14 * (b - a) / (a + b)))
+        # the side that goes up, with two rows on it, ends below its own words
+        self.lean = max(-8, min(8, 14 * (b - a) / (a + b)))
 
     def draw(self, p, t):
         a = self.area
@@ -450,8 +451,8 @@ class Finds(More):
                 put(
                     p,
                     tile,
-                    side * 470 + (col - 1.5) * 128,
-                    -34 - row * 156 - 900 * (1 - k * k),
+                    side * 470 + (col - 1.5) * 102,
+                    -34 - row * 125 - 900 * (1 - k * k),
                     1 - 0.14 * math.exp(-(s - 0.3) * 12) * math.cos((s - 0.3) * 24) if k >= 1 else 1,
                 )
         dot(p, INK, 0, 0, 34)
@@ -468,14 +469,14 @@ class Finds(More):
             if s > 0:
                 say(
                     p,
-                    word(str(max(1, count(s, n, 0.6))), 250, 500, True),
+                    word(format(max(1, count(s, n, 0.6)), ","), 250, 500, True),
                     x,
-                    270,
+                    250,
                     colour if colour != YELLOW else CREAM,
                     shade=INK,
                     align=0.5,
                 )
-                say(p, word(text, 84, 700), x, 372, INK, s - 0.3, 0.03, how="pop", align=0.5)
+                say(p, word(text, 84, 700), x, 352, INK, s - 0.3, 0.03, how="pop", align=0.5)
 
 
 class Ages(More):
@@ -681,7 +682,7 @@ class Together(More):
             if not c.known
             else "every time"
             if c.rounds == c.known
-            else "%d of %d sessions" % (c.rounds, c.known)
+            else "%s of %s sessions" % (format(c.rounds, ","), format(c.known, ","))
         )
         a = self.area
 

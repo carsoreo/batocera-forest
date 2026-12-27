@@ -34,13 +34,8 @@ def text(q, x, middle, words, px, colour, bold=False, right=False, room=None):
 
 def lines(words, px, room, most=2):
     """the title on one line or two"""
-    m, out = QFontMetricsF(font(px, True)), [""]
-    for word in words.split():
-        longer = (out[-1] + " " + word).strip()
-        if m.horizontalAdvance(longer) <= room or not out[-1]:
-            out[-1] = longer
-        else:
-            out.append(word)
+    m = QFontMetricsF(font(px, True))
+    out = qt.wrap(words, lambda line: m.horizontalAdvance(line) <= room)
     if len(out) > most:
         out[most - 1 :] = [qt.short(m, " ".join(out[most - 1 :]), room)]
     return out

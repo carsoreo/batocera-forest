@@ -17,7 +17,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from forest import online as games_online, settings as chosen
+from forest import gamelist, online as games_online, settings as chosen
 from forest.menu_files import Job, as_text, read, together, write
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +27,7 @@ ES = SYS + "/configs/emulationstation"
 LISTS, SETTINGS, CONF = ES + "/collections/custom-%s.cfg", ES + "/es_settings.cfg", SYS + "/batocera.conf"
 # what we wrote; what "surprise" started
 STATE, PICKS = SYS + "/collections/state.json", SYS + "/collections/picks.json"
+TAKEN = SYS + "/collections/taken-out.json"  # stays when all of it is removed: "What you take out stays that way"
 # what the menu shows of its own when its settings do not say: it leaves out what is as it comes
 AUTO = "all,favorites"
 RECENT = "recent"  # the menu's name for its list of the last games
@@ -85,14 +86,25 @@ def key(name):
 
 def games(system):
     """the games of a system that the menu shows: {path: (name, most players, rating, last played)}"""
-    folder, found = "%s/%s" % (ROMS, system), {}
+    return {path: said for path, said, _, hidden in rows(system) if not hidden}
+
+
+_rows = {}  # {file: (its time and size, what is in it)}: one plan asks for the same lists up to 37 times
+
+
+def rows(system):
+    """[(path, (name, most players, rating, last played), favourite, hidden)] of all games of a system"""
+    folder = "%s/%s" % (ROMS, system)
+    file, found = ROOT + folder + "/gamelist.xml", []
     try:
-        root = ET.parse(ROOT + folder + "/gamelist.xml").getroot()
-    except (OSError, ET.ParseError):
+        at = os.stat(file)
+    except OSError:
         return found
-    for g in root.iter("game"):
+    if file in _rows and _rows[file][0] == (at.st_mtime_ns, at.st_size, at.st_ino):
+        return _rows[file][1]
+    for g in gamelist.games(file):
         path = (g.findtext("path") or "").strip()
-        if not path or (g.findtext("hidden") or "").strip() == "true":
+        if not path:
             continue
         path = os.path.normpath(os.path.join(folder, path)).replace(os.sep, "/")
         players = [int(n) for n in re.findall(r"\d+", g.findtext("players") or "")]
@@ -101,22 +113,15 @@ def games(system):
         except ValueError:
             rating = 0.0
         name = g.findtext("name") or os.path.splitext(os.path.basename(path))[0]
-        found[path] = (name, max(players, default=0), rating, g.findtext("lastplayed") or "")
+        said = (name, max(players, default=0), rating, g.findtext("lastplayed") or "")
+        found.append((path, said, *((g.findtext(w) or "").strip() == "true" for w in ("favorite", "hidden"))))
+    _rows[file] = (at.st_mtime_ns, at.st_size, at.st_ino), found
     return found
 
 
 def favorites(system):
     """the games of a system that are favourites in the menu"""
-    folder = "%s/%s" % (ROMS, system)
-    try:
-        root = ET.parse(ROOT + folder + "/gamelist.xml").getroot()
-    except (OSError, ET.ParseError):
-        return []
-    return [
-        os.path.normpath(os.path.join(folder, (g.findtext("path") or "").strip())).replace(os.sep, "/")
-        for g in root.iter("game")
-        if (g.findtext("favorite") or "").strip() == "true" and (g.findtext("path") or "").strip()
-    ]
+    return [path for path, _, favorite, _ in rows(system) if favorite]
 
 
 def systems():
@@ -282,6 +287,24 @@ def state():
     except ValueError:
         found = {}
     return found if isinstance(found, dict) else {}
+
+
+def taken():
+    """what the owner had taken out of the lists, and which star of an online game, before all of it was removed"""
+    try:
+        found = json.loads(read(TAKEN) or "{}")
+        names = lambda some: [p for p in some if isinstance(p, str)]
+        return {"out": {n: names(o) for n, o in found["out"].items()}, "unmarked": names(found["unmarked"])}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def waits(files, out, unmarked):
+    """write that down, or take the file away when there is nothing"""
+    found = {"out": {n: o for n, o in out.items() if o}, "unmarked": unmarked}
+    text = json.dumps(found, indent=1) + "\n" if any(found.values()) else None
+    if text != read(TAKEN):
+        files[TAKEN] = text
 
 
 def names_in(text):
@@ -468,7 +491,9 @@ def plan(show, delete=False):
         **was.get("before", {}),
     }
     # the online games that were made favourites: only once, so that the owner can take the mark away
-    marked = was.get("marked", [])
+    before_us = taken()
+    waiting = before_us.get("unmarked", [])
+    marked = [*was.get("marked", []), *(p for p in waiting if p not in was.get("marked", []))]
     stay = {n for n in before if before[n]["shown"]}
     if delete and was or gone:  # all of them, or those that are no longer chosen
         kept = {n: text for n, text in left(was, before).items() if not show or n in gone}
@@ -477,6 +502,13 @@ def plan(show, delete=False):
         stay |= {n for n, text in kept.items() if text and (n not in before or text != before[n]["text"])}
     if delete and was:
         files.update({path: None for path in (STATE, PICKS) if there(path)})
+        out = {n: merge(lambda _: [], read(LISTS % n), was[n])[1]["out"] for n in NAMES if n in was}
+        stars = favorites("ports")
+        waits(
+            files,
+            {**before_us.get("out", {}), **out},
+            [p for p in marked if p not in stars and (there(p) or p in waiting)],
+        )
     menu = read(SETTINGS)
     before_last = last_state(was)
     to = chosen.get("continue_playing") if show else "no" if delete else before_last["as"]
@@ -496,11 +528,18 @@ def plan(show, delete=False):
             if name not in mine:
                 continue
             text = read(LISTS % name)
-            found[name], now[name] = merge(make, text, was.get(name, {}))
+            found[name], now[name] = merge(make, text, was.get(name) or {"out": before_us.get("out", {}).get(name, [])})
             if found[name] != lines(text):
                 files[LISTS % name] = "".join(p + "\n" for p in found[name])
         if now != was:
             files[STATE] = json.dumps(now, indent=1) + "\n"
+        # a list that is not chosen now: what was taken out of it waits
+        out = {n: o for n, o in before_us.get("out", {}).items() if n not in mine}
+        waits(
+            files,
+            {**out, **{n: merge(lambda _: [], read(LISTS % n), was[n])[1]["out"] for n in gone}},
+            [p for p in waiting if not there(p)],
+        )
     CARDS[ENTRY]["desc"] = (
         "Starts a random game from the Best of lists."
         if chosen.get("surprise_from") in ("auto", "best of") and best_of()

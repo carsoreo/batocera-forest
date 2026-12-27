@@ -85,7 +85,9 @@ def uninstalled(app, mine, steam=STEAM):
 
 
 def file_name(name):
-    return re.sub(r"\s+", " ", re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name)).strip(" .") or "Game"
+    name = re.sub(r"\s+", " ", re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", name))
+    # a file's name has 255 bytes at most, a letter of Japanese is three, and ours get an ending
+    return name.encode()[:200].decode("utf-8", "ignore").strip(" .") or "Game"
 
 
 def app_of(path):

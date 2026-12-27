@@ -224,7 +224,10 @@ def watch(
         raise Over
 
     signal.signal(signal.SIGTERM, stop)
-    rescue()
+    try:
+        rescue()
+    except OSError:
+        pass  # the disk is full: this evening counts all the same
     game, name = which(system, rom)
     hands = hands or Hands(had=os.environ.get("PLAY_LOG_HAD", "").split())
     session = Session(mono())
@@ -238,7 +241,10 @@ def watch(
                 session.touch(now)
             if now - saved >= SAVE and session.any:
                 saved = now
-                write(real(NOW), json.dumps(line(game, name, session, now, clock(), hands)))
+                try:
+                    write(real(NOW), json.dumps(line(game, name, session, now, clock(), hands)))
+                except OSError:
+                    pass  # the disk is full: there may be room again at the end
             if not runs(launcher):
                 break
     except Over:

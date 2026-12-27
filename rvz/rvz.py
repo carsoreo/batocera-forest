@@ -298,8 +298,16 @@ def one(n):
         return "the original changed meanwhile"
     os.rename(out, stem(n) + ".rvz.ok")
     s = state()
-    s[n] = {"files": [n], "old": before[0], "chd": os.path.getsize(stem(n) + ".rvz.ok"), "sha1": whole, "disc": want}
+    s[n] = {
+        "files": [n],
+        "dates": chd2.dates([n]),
+        "old": before[0],
+        "chd": os.path.getsize(stem(n) + ".rvz.ok"),
+        "sha1": whole,
+        "disc": want,
+    }
     chd2.save(s)
+    chd2.made(n)
 
 
 def failed():
@@ -358,6 +366,7 @@ def todo(names):
 
 
 def convert(limit, names, after=lambda n: True):
+    chd2.again()
     done = row = 0
     for n in todo(names):
         if done == limit:
@@ -396,6 +405,7 @@ def finish(n):
 
 
 def everything(limit, names):
+    chd2.again()
     ready = [n for n, v in state().items() if not v.get("deleted") and (names is None or n in names)]
     for n in allowed(ready):
         if limit == 0:

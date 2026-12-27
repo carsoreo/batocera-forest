@@ -79,12 +79,17 @@ def sy(y):
     return shapes.PAD_Y + y * shapes.S
 
 
+def in_conf(rom):
+    """a game's name in batocera.conf: Batocera leaves these two signs out when it looks for its lines"""
+    return re.sub("[=#]", "", os.path.basename(rom))
+
+
 def variant(rom, conf=None):
     """a Wii game with a pad layout of its own, set for its file in batocera.conf: "wii:side", "wii:nunchuk" or "wii"
     (EmulationStation hands the path over with a backslash before every odd character)"""
     if "\\" in rom:
         rom = re.sub(r"\\(.)", r"\1", rom)
-    start = 'wii["%s"].' % os.path.basename(rom)
+    start = 'wii["%s"].' % in_conf(rom)
     try:
         with open(conf or CONF, encoding="utf-8", errors="replace") as f:
             for line in f:
@@ -130,7 +135,7 @@ DEFAULTS = (
 def emulator_of(system, rom="", conf=None, defaults=DEFAULTS):
     """(emulator, core) that Batocera will take: from the game's line in batocera.conf, the console's, or what it comes
     with; "" where none says so"""
-    game, own = '%s["%s"].' % (system, os.path.basename(re.sub(r"\\(.)", r"\1", rom))), "%s." % system
+    game, own = '%s["%s"].' % (system, in_conf(re.sub(r"\\(.)", r"\1", rom))), "%s." % system
     found = {}
     try:
         with open(conf or CONF, encoding="utf-8", errors="replace") as f:

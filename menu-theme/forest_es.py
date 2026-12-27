@@ -3,6 +3,7 @@ forest_es.py [fonts]: run on the box; the menu shows it after its next start. Wo
 so a second run gives the same result. After an update of the theme make a new copy first."""
 
 import os, re, shutil, sys
+import xml.etree.ElementTree as ET
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from forest import accent, look
@@ -33,6 +34,23 @@ def write(path, text):
             f.write(text)
 
     put(path, make)
+
+
+def wrong(text):
+    """what is not as XML has to be. Its comments have lines of dashes in them, which the menu does not mind"""
+    bare = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    try:
+        ET.fromstring(bare.encode("utf-8", "surrogateescape"))
+    except ET.ParseError as e:
+        return str(e)
+
+
+def whole(text, own="<theme/>"):
+    """with one sign in the wrong place the menu leaves out the whole theme, without a word, and looks like none. own: the
+    untouched one. If something is odd in that already, the menu knows how to take it"""
+    if (why := wrong(text)) and not wrong(own):
+        raise AssertionError("theme.xml would be broken: " + why)
+    return text
 
 
 def save(im, path):
@@ -183,7 +201,8 @@ def build(src, dst, fonts):
                 lambda new: shutil.copyfile("%s/sounds/%s/%s.wav" % (HERE, style, name), new),
             )
     # last: it names the pictures made above
-    write(dst + "/theme.xml", choices.theme(polish_es.theme(motion_es.theme(root(read(src + "/theme.xml"))))))
+    own = read(src + "/theme.xml")
+    write(dst + "/theme.xml", whole(choices.theme(polish_es.theme(motion_es.theme(root(own)))), own))
     return done
 
 

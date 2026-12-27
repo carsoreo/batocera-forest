@@ -751,6 +751,113 @@ class Lists(Case):
         self.remove()
         self.assertEqual(lists.read(lists.LISTS % "Guitar"), own)
 
+    def test_what_was_taken_out_stays_out_after_all_was_removed(self):
+        """forest remove, and forest back"""
+        a, b, *_ = self.small()
+        slippi = next(p for p in lists.NEEDS if p.endswith("/Slippi.sh"))
+        self.put(slippi, "#!/bin/bash\nexec %s\n" % lists.NEEDS[slippi])
+        self.put(lists.NEEDS[slippi])
+        self.on()
+        path = lists.LISTS % "Party Games"
+        self.assertIn(a[1], lists.lines(lists.read(path)))
+        self.put(path, "".join(p + "\n" for p in lists.lines(lists.read(path)) if p != a[1]))
+        ports = lists.ROMS + "/ports/gamelist.xml"
+        self.assertIn(slippi, lists.favorites("ports"))
+        self.put(ports, lists.read(ports).replace("<favorite>true</favorite>", ""))
+        self.remove()
+        self.assertFalse(lists.there(lists.STATE))
+        for _ in range(2):
+            self.on()
+            self.assertNotIn(a[1], lists.lines(lists.read(path)))
+            self.assertNotIn(slippi, lists.favorites("ports"), "the owner had taken the star away")
+            self.assertFalse(lists.there(lists.TAKEN), "from here on the list itself knows it")
+        self.assertEqual(lists.plan(True)[0], {})
+        # nothing was taken out: nothing is left behind, and a file that says nothing does no harm
+        self.put(path, lists.read(path) + a[1] + "\n")
+        self.put(ports, lists.read(ports).replace("<name>Slippi", "<favorite>true</favorite><name>Slippi"))
+        self.on()
+        self.remove()
+        self.assertFalse(lists.there(lists.TAKEN), lists.read(lists.TAKEN))
+        for text in (
+            "",
+            "[]",
+            '{"out": 3}',
+            "{",
+            '{"out": {"Party Games": [[], 3]}, "unmarked": [3, {}]}',
+            '{"out": {"Party Games": 3}, "unmarked": []}',
+            '{"out": [], "unmarked": null}',
+        ):
+            self.put(lists.TAKEN, text)
+            self.on()
+            self.assertIn(a[1], lists.lines(lists.read(path)))
+            self.remove()
+
+    def test_what_was_taken_out_waits_for_its_list(self):
+        """while the list is not chosen, also over a removal of everything"""
+        a, *_ = self.small()
+        self.on()
+        path = lists.LISTS % "Party Games"
+        self.put(path, "".join(p + "\n" for p in lists.lines(lists.read(path)) if p != a[1]))
+        real = lists.chosen.get
+        without = lambda name: [n for n in real(name) if n != "party"] if name == "lists" else real(name)
+        for way in "chosen again", "removed", "removed first":
+            with self.subTest(way):
+                if way == "removed first":
+                    self.remove()
+                with mock.patch.object(lists.chosen, "get", without):
+                    self.on()
+                    self.assertEqual(lists.taken()["out"], {"Party Games": [a[1]]})
+                    self.assertEqual(lists.plan(True)[0], {})
+                if way == "removed":
+                    self.remove()
+                self.on()
+                self.assertNotIn(a[1], lists.lines(lists.read(path)))
+                self.assertFalse(lists.there(lists.TAKEN))
+
+    def test_a_star_that_was_taken_away_waits_for_its_game(self):
+        """the feature online comes back a week after the lists"""
+        self.small()
+        slippi = next(p for p in lists.NEEDS if p.endswith("/Slippi.sh"))
+        start = "#!/bin/bash\nexec %s\n" % lists.NEEDS[slippi]
+        self.put(slippi, start)
+        self.put(lists.NEEDS[slippi])
+        self.on()
+        ports = lists.ROMS + "/ports/gamelist.xml"
+        self.put(ports, lists.read(ports).replace("<favorite>true</favorite>", ""))
+        self.remove()
+        os.remove(lists.ROOT + slippi)
+        for _ in range(2):
+            self.on()
+            self.assertEqual(lists.taken()["unmarked"], [slippi])
+        self.remove()
+        self.assertEqual(lists.taken()["unmarked"], [slippi])
+        self.on()
+        self.put(slippi, start)
+        self.on()
+        self.assertNotIn(slippi, lists.favorites("ports"))
+        self.assertFalse(lists.there(lists.TAKEN))
+        self.assertEqual(lists.plan(True)[0], {})
+
+    def test_one_bad_sign_does_not_cost_a_console(self):
+        a, *_ = self.small()
+        file = lists.ROMS + "/n64/gamelist.xml"
+        found = lists.party()
+        self.put(file, lists.read(file).replace("Tom &amp; Jerry", "Tom & Jerry").replace("Solo", "So&#11;lo"))
+        self.assertEqual(lists.party(), found)
+
+    def test_a_list_is_read_once(self):
+        """a plan asks for the same lists many times, and the menu is closed meanwhile"""
+        self.small()
+        read = []
+        real = lists.gamelist.games
+        with mock.patch.object(lists.gamelist, "games", lambda path: (read.append(path), real(path))[1]):
+            lists._rows.clear()
+            lists.plan(True)
+            self.assertEqual(len(read), len(set(read)), read)
+            # the menu has written it anew
+            self.put(lists.ROMS + "/n64/gamelist.xml", "<gameList/>")
+            self.assertEqual(lists.games("n64"), {})
+
     def test_a_list_of_ports_that_cannot_be_read(self):
         """a bare & or a byte of another age in it: it stays as it is, that is said once, and all else goes on"""
         self.small()

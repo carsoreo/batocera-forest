@@ -1348,7 +1348,7 @@ for up, word in ((2, "restore_state"), (1, "exit")): said.clear(); combo(); one.
 # the game ends under it
 combo(); Game.alive = False; until(lambda: w.phase == "off"); Game.alive = True
 # Kodi: its own timer, its own volume; ours stops
-w.timer.set(30, time.monotonic()); w.arrange(); place[:] = ["kodi", None]; said.clear(); combo(); assert w.timer.at is None and not w.nap.isActive(); one.move(1); one.tap(A); until(lambda: any("sleep_timer" in s for s in said if isinstance(s, str))); shut(); assert ("batocera-settings-set",) not in [s[:1] for s in said if isinstance(s, tuple)]
+w.timer.set(30, time.monotonic()); w.arrange(); place[:] = ["kodi", None]; said.clear(); combo(); assert w.timer.at is None and not w.nap.isActive(); until(lambda: said.count("Dialog.Close(1170)") == 2); one.move(1); one.tap(A); until(lambda: any("sleep_timer" in s for s in said if isinstance(s, str))); shut(); assert ("batocera-settings-set",) not in [s[:1] for s in said if isinstance(s, tuple)]
 # the sleep timer: the notice, a button, the end
 place[:] = ["game", Game()]; combo(); one.move(4); one.tap(A); one.tap(A); assert w.timer.chosen == 15; one.tap(B); shut(); assert w.nap.isActive()
 def jump(s): w.timer.at = time.monotonic() + s; w.arrange()
@@ -1587,12 +1587,51 @@ class Off(unittest.TestCase):
             self.assertEqual(bool(p.low(text)), bool(want), text)
 
 
+# what goes wrong only when two things come together
+TOGETHER = """
+import itertools; numbers = itertools.count(100); title = lambda: w.panel.page().title; w.quits = -99; L.TOLD = .4
+# a controller was set up in the menu while others are awake: all are opened anew, each once, and all are given back after the panel
+table = folder + "-es_input.cfg"; open(table, "w").close(); pads.TABLES = (table, *pads.TABLES[1:]); three = comes("event3"); spin(.2)
+before = dict(w.pads.all); os.utime(table, ns=(5, 5)); four = comes("event4"); spin(.3); assert sorted(w.pads.all) == sorted({*before, four.path}) and all(w.pads.all[p] is not before[p] for p in before), (w.pads.all, before)
+one, two = (w.pads.all[folder + "/event%d" % n] for n in (1, 2)); game(); combo(one); assert len([p for p in w.pads if p.grabbed]) == len(w.pads) == 4; one.tap(B); shut(); assert not any(p.grabbed for p in w.pads)
+gone(four); gone(three)
+# the last minute of the sleep timer begins while the panel is open: the next press is for the notice, so that lies on top
+game(); combo(one); w.timer.set(15, time.monotonic()); w.timer.at = time.monotonic() + 60.05; w.arrange(); until(lambda: w.card.isVisible()); ups = []
+for name in ("window", "sheet", "card"): getattr(w, name).raise_ = lambda name=name: ups.append(name)
+w.look(); assert ups[-1] == "card", ups; w.timer.set(0, 0); w.arrange(); until(lambda: not w.card.isVisible()); one.tap(B); w.phase != "off" and w.close(); shut()
+# the sound server takes its time for one step: the last one arrives all the same
+class Slow:
+    def __init__(self): self.end = time.monotonic() + .4
+    def poll(self): return None if time.monotonic() < self.end else 0
+    def wait(self, *a): return 0
+loud, real_run = [], places.run; places.run = lambda *a, **k: (loud.append(a[-1]), Slow())[1] if "setSystemVolume" in a else real_run(*a, **k)
+game(); combo(one); w.volume.level = w.from_ = 40; w.volume.step(5); w.act(("volume", 5)); assert loud == ["45"] and w.volume.level == 50, (loud, w.volume.level); until(lambda: loud == ["45", "50"]); places.run = real_run; one.tap(B); shut()
+# the keys that quit were for the game before: whoever is late in the new one hears of it
+most[0] = "1-4"; gone(two); w.quits = time.monotonic(); process.age = lambda pid: 99; game(); two = comes("event2"); spin(.4); assert not w.card.isVisible(); gone(two)
+process.age = lambda pid: .01; L.JOINS = 0; game(); w.quits = time.monotonic() - 5; process.age = lambda pid: 3; two = comes("event2"); until(lambda: w.card.isVisible()); assert w.words[0] == "Controller 2 can join", w.words; until(lambda: not w.card.isVisible()); process.age = lambda pid: 99; w.quits = -99
+# with large letters a row that comes, or a title of two lines, makes the panel smaller, and nothing runs into the hints
+import draw; draw.settings.larger = lambda: 1.2; gone(two); game(); combo(one); big, wide = w.window.unit, w.window.width(); until(lambda: w.slide.phase == "stay"); two = comes("event2"); until(lambda: any(r.key == "join" for r in w.panel.page().rows)); w.look()
+last = draw.places(w.panel.page())[-1]; assert w.window.unit < big and w.window.width() < wide and (last + draw.ROW / 2 + draw.EDGE + 50) * w.window.unit <= w.window.height() + 1, (big, w.window.unit, last); until(lambda: not w.frames.isActive()); assert w.window.x() + w.window.width() == w.area.x() + w.area.width()
+one.tap(B); shut()
+print("all")
+"""
+
+
 @unittest.skipUnless(PyQt5 and LINUX, "no PyQt5 here")
 class Program(unittest.TestCase):
     """the whole program, off screen, with stand-ins for the pads, the game and the box"""
 
     def test_all(self):
         done = subprocess.run([sys.executable, "-c", PROGRAM, TOP], capture_output=True, text=True, timeout=90)
+        errors = [l for l in done.stderr.splitlines() if "This plugin does not support" not in l]
+        self.assertEqual((done.stdout, errors), ("all\n", []))
+
+    def test_two_things_at_once(self):
+        ways = PROGRAM.split("the panel comes by itself, held, with the reason in the title\n")[1].split(
+            "import itertools"
+        )[0]
+        code = PROGRAM.split("# the menu: both pads are taken")[0] + ways + TOGETHER
+        done = subprocess.run([sys.executable, "-c", code, TOP], capture_output=True, text=True, timeout=60)
         errors = [l for l in done.stderr.splitlines() if "This plugin does not support" not in l]
         self.assertEqual((done.stdout, errors), ("all\n", []))
 

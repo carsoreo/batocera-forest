@@ -263,14 +263,12 @@ class Scene:
         that we know of"""
         for px, most in ((52, 1), (44, 2)):
             self.font = qt.font(int(px * self.unit * settings.larger()), bold=True)
-            m, out = self.Gui.QFontMetricsF(self.font), [""]
-            for word in (self.name or "").split():
-                if out[-1] and m.horizontalAdvance(out[-1] + " " + word) > self.room.width() and len(out) < most:
-                    out.append(word)
-                else:
-                    out[-1] = (out[-1] + " " + word).strip()
-            if all(m.horizontalAdvance(line) <= self.room.width() for line in out):
+            m = self.Gui.QFontMetricsF(self.font)
+            out = qt.wrap(self.name or "", lambda line: m.horizontalAdvance(line) <= self.room.width())
+            if len(out) <= most and all(m.horizontalAdvance(line) <= self.room.width() for line in out):
                 break
+        if len(out) > most:
+            out[most - 1 :] = [" ".join(out[most - 1 :])]
         return "\n".join(qt.short(m, line, self.room.width()) for line in out)
 
     def paint(self, p, small, dark=0.0, t=0.0, off=0.0, still=True):

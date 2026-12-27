@@ -80,6 +80,19 @@ class Theme(unittest.TestCase):
         with self.assertRaises(AssertionError):
             motion_es.one("aa", "a", "b")
 
+    def test_a_broken_theme_is_not_written(self):
+        """the menu would show its bare own look. It does not mind lines of dashes in a comment"""
+        good = '<theme><!-- ----- the lists ----- --><view name="system"/></theme>'
+        self.assertEqual(forest_es.whole(good), good)
+        for bad in (
+            good.replace('"system"', '\\"system\\"'),
+            good.replace("</theme>", ""),
+            good.replace("system", "a & b"),
+        ):
+            with self.assertRaises(AssertionError):
+                forest_es.whole(bad, good)
+            self.assertEqual(forest_es.whole(bad, "<theme>&</theme>"), bad, "the menu takes the theme's own")
+
     def test_moves(self):
         text = "<carousel>\n\t\t<systemInfoDelay>700</systemInfoDelay>\n\t\t<defaultTransition>fade</defaultTransition>\n\t</carousel>"
         new = motion_es.theme(text)
@@ -104,6 +117,8 @@ class Theme(unittest.TestCase):
                             "back",
                             "divider",
                             "east",
+                            "field-on",
+                            "field",
                             "menu",
                             "north",
                             "options",
@@ -120,6 +135,9 @@ class Theme(unittest.TestCase):
                 self.assertIn(look.rgb(look.CREAM, 255), im.getdata())
                 seen.add(im.tobytes())
             self.assertEqual(len(seen), 4, "A, B, a cross, or four dots")
+            for file in "field", "field-on":  # what is typed is cream: it can be read on it
+                im = Image.open(d + "/forest-%s.png" % file)
+                self.assertEqual((im.size, im.getpixel((24, 24))), ((48, 48), look.rgb(look.BG, 255)))
             im = Image.open(d + "/forest-shade.png")
             dark = lambda x, y: im.getpixel((int(im.width * x), int(im.height * y)))[3]
             self.assertGreater(dark(0.3, 0.8), 170)
@@ -233,12 +251,19 @@ class Font(unittest.TestCase):
         """it brings nothing for them, so they are still in our colours then: those are not taken for the untouched ones"""
         self.ours()
         look_ = look.PANEL[1:].encode()
-        names = ("theme.xml", "snes/theme.xml", "Mine/theme.xml", "_inc/assets/forest-tile.png", self.NAME)
+        names = (
+            "theme.xml",
+            "snes/theme.xml",
+            "Mine/theme.xml",
+            "_inc/assets/forest-tile.png",
+            self.NAME,
+            "_inc/assets/forest-field-on.png",
+        )
         for then in ("on", "off"):
             with self.subTest(then=then):
                 for name, data in zip(names, (b"the theme", b"red", b"mine")):
                     self.put("/copy/" + name, data)
-                for name, data in zip(names, (look_, b"green", b"mine in green", b"tile", b"font")):
+                for name, data in zip(names, (look_, b"green", b"mine in green", b"tile", b"font", b"field")):
                     self.put("/theme/" + name, data)
                 made = {n: self.setup.sha(self.d + "/theme/" + n) for n in names}
                 self.put("/files.json", json.dumps(made).encode())

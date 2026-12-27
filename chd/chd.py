@@ -19,6 +19,7 @@ CHDMAN = "/usr/bin/mame/chdman"
 CONF = "/userdata/system/batocera.conf"
 COLL = "/userdata/system/configs/emulationstation/collections"
 TURN = "/var/run/forest-lists.lock"
+WAIT = 30  # seconds: /reloadgames answers before the menu has saved its lists and read them again
 
 
 def log(*a):
@@ -39,9 +40,27 @@ def state():
     return json.load(open(STATE)) if os.path.exists(STATE) else {}
 
 
+def put(path, data):
+    """replace a file in one step, so a power cut leaves the old one or the new one"""
+    tmp = path + ".tmp"
+    with open(tmp, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
+    if os.path.exists(path):
+        os.chmod(tmp, os.stat(path).st_mode & 0o777)
+    os.replace(tmp, path)
+
+
 def save(s):
-    json.dump(s, open(STATE + ".tmp", "w"), indent=1)
-    os.replace(STATE + ".tmp", STATE)
+    put(STATE, json.dumps(s, indent=1).encode())
+
+
+def ends_well():
+    """somebody who stops this program stops chdman too: it would hold its place on the disk, or go on during a game"""
+    for s in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(s) == signal.SIG_DFL:
+            signal.signal(s, lambda *_: sys.exit(1))
 
 
 def sha1(path):
@@ -170,24 +189,42 @@ def swap_in(path, pairs, pattern):
     """in one text file, replace each old name with the new one inside pattern (a format string); returns the count"""
     if not os.path.isfile(path):
         return 0
-    text = open(path, encoding="utf-8").read()
+    raw = open(path, "rb").read()
+    text = raw.decode("utf-8", "surrogateescape")
     new, count = text, 0
     for old, chd in pairs:
-        a, b = pattern % old, pattern % chd
-        count += new.count(a)
-        new = new.replace(a, b)
+        # a line may end as on Windows, and the last one not at all
+        a, end = re.escape((pattern % old).rstrip("\n")), r"(?=\r?\n|\Z)" if pattern.endswith("\n") else ""
+        new, k = re.subn(a + end, lambda _: (pattern % chd).rstrip("\n"), new)
+        count += k
     if new != text:
         keep = os.path.join(HERE, "before-chd-" + os.path.basename(path))
         if not os.path.exists(keep):
-            open(keep, "w", encoding="utf-8").write(text)
+            put(keep, raw)
             os.chmod(keep, 0o600)  # batocera.conf holds passwords
-        open(path + ".tmp", "w", encoding="utf-8").write(new)
-        os.replace(path + ".tmp", path)
+        put(path, new.encode("utf-8", "surrogateescape"))
     return count
+
+
+def cut():
+    """is the game list only half there? The menu writes it in place"""
+    path = ROMS + "/gamelist.xml"
+    return os.path.isfile(path) and not open(path, "rb").read().rstrip().endswith(
+        (b"</gameList>", b"<gameList />", b"<gameList/>")
+    )
+
+
+def listed():
+    return os.path.isfile(ROMS + "/gamelist.xml")
 
 
 def xml(name):
     return name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+# some scrapers write these; the menu does not
+def marks(name):
+    return xml(name).replace("'", "&apos;").replace('"', "&quot;")
 
 
 def reload():
@@ -197,24 +234,64 @@ def reload():
         return repr(e)
 
 
+PLAYED = "playcount", "gametime", "lastplayed"
+
+
+def newest(entry, others):
+    """a game's entry with the larger number of each: how often, how long and when it was played last"""
+    for tag in PLAYED:
+        found = [m.group(1) for e in (entry, *others) if (m := re.search("<%s>([0-9T]+)</%s>" % (tag, tag), e))]
+        if not found:
+            continue
+        line = "<%s>%s</%s>" % (tag, max(found, key=lambda v: (len(v), v)), tag)
+        entry, k = re.subn(r"<%s>[^<]*</%s>|<%s\s*/>" % (tag, tag, tag), line, entry, count=1)
+        if not k:
+            entry = re.sub(r"([ \t]*)</game>", r"\1\t%s\n\1</game>" % line, entry, count=1)
+    return entry
+
+
+def entry(text, name):
+    """(start, end) of a game's entry, or None. A list has megabytes: a pattern over all of it takes long"""
+    for path in {"<path>./%s</path>" % f(name) for f in (xml, marks)}:
+        at = -1
+        while (at := text.find(path, at + 1)) >= 0:
+            start = max(text.rfind("<game>", 0, at), text.rfind("<game ", 0, at))
+            end = text.find("</game>", at) + 7
+            if start < 0 or end < 7 or "</game>" in text[start:at]:  # a folder has a path too
+                continue
+            while start and text[start - 1] in " \t":
+                start -= 1
+            return start, re.compile(r"\r?\n?").match(text, end).end()
+    return None
+
+
 def drop_stale(pairs):
-    """remove game list entries that still name a deleted .iso (the menu writes one back if it had unsaved play data)"""
+    """game list entries that still name a deleted .iso: the menu writes one back if it had unsaved play data. It gets the
+    new name; where there is an entry with that name too it goes, and what it knows of the last games stays"""
     path = ROMS + "/gamelist.xml"
-    text = open(path, encoding="utf-8").read()
-    new, count = text, 0
-    for old, _ in pairs:
+    if not os.path.isfile(path) or cut():
+        return 0
+    text, count = open(path, "rb").read().decode("utf-8", "surrogateescape"), 0
+    for old, chd in pairs:
         if os.path.exists(os.path.join(ROMS, old)):
             continue
-        new, k = re.subn(
-            r"[ \t]*<game(?: [^>]*)?>(?:(?!</game>).)*?<path>\./%s</path>.*?</game>\n?" % re.escape(xml(old)),
-            "",
-            new,
-            flags=re.S,
-        )
-        count += k
+        gone = []
+        while found := entry(text, old):
+            a, b = found
+            count += 1
+            if gone or entry(text, chd):
+                gone.append(text[a:b])
+                text = text[:a] + text[b:]
+            else:  # the first of them stays, with the new name
+                one = text[a:b]
+                for f in xml, marks:
+                    one = one.replace("<path>./%s</path>" % f(old), "<path>./%s</path>" % f(chd))
+                text = text[:a] + one + text[b:]
+        if gone:
+            a, b = entry(text, chd)
+            text = text[:a] + newest(text[a:b], gone) + text[b:]
     if count:
-        open(path + ".tmp", "w", encoding="utf-8").write(new)
-        os.replace(path + ".tmp", path)
+        put(path, text.encode("utf-8", "surrogateescape"))
     return count
 
 
@@ -238,6 +315,7 @@ def switch(names):
     if not ready:
         log("switch: nothing ready")
         return
+    done = [(n, n[:-4] + ".chd") for n, v in s.items() if v.get("switched")]
     seen = {}
     for n in list(ready):
         seen[n] = stamp(n)
@@ -270,16 +348,25 @@ def switch(names):
     if first != 200:
         log("switch: the menu did not answer (%s); nothing changed" % first)
         return
+    time.sleep(WAIT)
+    if cut():
+        log("switch: the menu is still writing its game list; nothing changed, run switch again")
+        return
+    if not idle():
+        log("switch: a game has begun; nothing changed, run switch again")
+        return
     for n, c in pairs:
         ok = os.path.join(ROMS, n[:-4] + ".chd.ok")
         if os.path.exists(ok):
             os.rename(ok, os.path.join(ROMS, c))
-    # some scrapers write these; the menu does not
-    marks = lambda n: xml(n).replace("'", "&apos;").replace('"', "&quot;")
-    g = swap_in(ROMS + "/gamelist.xml", [(f(a), f(b)) for f in (xml, marks) for a, b in pairs], "<path>./%s</path>")
+    # where the new name is there already, after a switch that a game has stopped, drop_stale makes one entry of the two
+    text = open(ROMS + "/gamelist.xml", "rb").read().decode("utf-8", "surrogateescape") if listed() else ""
+    fresh = [(a, b) for a, b in pairs if not entry(text, b)]
+    g = swap_in(ROMS + "/gamelist.xml", [(f(a), f(b)) for f in (xml, marks) for a, b in fresh], "<path>./%s</path>")
     k = sum(
-        swap_in(os.path.join(COLL, f), pairs, "/userdata/roms/ps2/%s\n")
+        swap_in(os.path.join(COLL, f), pairs, top + "/roms/ps2/%s\n")
         for f in (os.listdir(COLL) if os.path.isdir(COLL) else [])
+        for top in ("/userdata", ".")  # the menu writes the second
         if f.endswith(".cfg")
     )
     b = swap_in(CONF, pairs, 'ps2["%s"].')
@@ -293,6 +380,9 @@ def switch(names):
             "switch: the menu did not reload, so the .iso files are kept (each game shows twice until then); run switch again"
         )
         return
+    if not idle():  # maybe with one of these
+        log("switch: a game has begun, so the .iso files are kept; run switch again")
+        return
     freed = 0
     os.sync()  # a .chd that is still in memory would be lost with the power, and its .iso is gone then
     for n, c in pairs:
@@ -304,7 +394,8 @@ def switch(names):
         os.remove(src)
         s[n]["switched"] = True
         save(s)
-    stale = drop_stale(pairs)
+    time.sleep(WAIT)  # the menu saves its lists first
+    stale = idle() and drop_stale(done + pairs)  # else `tidy` does it, or the next switch
     if stale:
         reload()
     log(
@@ -315,6 +406,13 @@ def switch(names):
 
 if __name__ == "__main__":
     cmd, names = (sys.argv[1] if len(sys.argv) > 1 else "status"), sys.argv[2:]
+    if cmd in ("convert", "switch", "all", "tidy"):
+        ends_well()
+        lock = open(HERE + "/lock", "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            sys.exit("another chd.py is running")
     if cmd == "convert":
         convert(names)
     elif cmd == "switch":

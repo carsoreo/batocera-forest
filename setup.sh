@@ -11,8 +11,8 @@
 # "forest remove" takes it off again. This file only checks the box and fetches one archive; setup/manage.py in it does the rest.
 
 REPO=carsoreo/batocera-forest               # where all of it comes from: the only place in the program that says so
-VERSION=0.7.0                               # tools/release.py writes these two
-SHA256=cec7e68708a59df51c53bc4c3b9e517b8c3defa1cf8346d628115776b51ab096
+VERSION=0.7.1                               # tools/release.py writes these two
+SHA256=b46e103f1dfd31fa4d0f3a1930846959b5cb96170dbfb06fdc32a187f2a54a54
 
 SCRIPT=https://raw.githubusercontent.com/$REPO/main/setup.sh
 ARCHIVE=https://github.com/$REPO/releases/download/v$VERSION/batocera-forest-$VERSION.tar

@@ -198,7 +198,7 @@ class Panel:
         if f.place == "game" and not f.online:
             add("resume", "Resume", "resume")
             if f.joins:
-                add("join", "Restart with %s" % ("%d Players" % f.joins if f.joins > 1 else "Controller"), "pads")
+                add("join", "Restart with %d Players" % f.joins if f.joins > 1 else "Restart Game", "pads")
             if "save_state" in f.keys:
                 add("save", "Save", "save")
             if f.card:
@@ -484,7 +484,7 @@ def build(app):
                 or settings.get("controller_off") != "pause"
                 or process.off("quick-panel")
                 or self.ending
-                or now() - self.quits < seats.QUITS
+                or self.goes(game)
                 or process.age(game.pid) < seats.STARTS
                 or not places.can_wait(game)
             ):
@@ -501,6 +501,10 @@ def build(app):
                 self.open("lost")
 
         # ---- somebody who is late
+
+        def goes(self, game):
+            """is it on its way out? The keys that quit were meant for it, and not for the one before"""
+            return now() - self.quits < min(seats.QUITS, process.age(game.pid))
 
         def late(self, game):
             """[controllers] that came on after the game was started: it does not know them. Empty when there is no way in:
@@ -527,7 +531,7 @@ def build(app):
 
         def tell(self):
             place, game = places.look()
-            late = self.late(game) if place == "game" and now() - self.quits >= seats.QUITS else []
+            late = self.late(game) if place == "game" and not self.goes(game) else []
             # nobody covers the sleep timer's notice; with the panel open its row says it
             if not late or self.phase != "off" or self.ending or self.warns() or process.off("quick-panel"):
                 return
@@ -548,7 +552,9 @@ def build(app):
                 ear.deleteLater()
                 pad.close()
                 self.left.append(pad)
-            self.pads.all.pop(pad.path, None)
+            # not a newer one in the same place: when a controller is set up in the menu all are opened anew
+            if self.pads.all.get(pad.path) is pad:
+                del self.pads.all[pad.path]
             # its release never comes
             if self.held and self.held[1] is pad:
                 self.held = None
@@ -746,6 +752,10 @@ def build(app):
             self.window.move(area.x() + area.width(), area.y())
             self.second.start(1000)
             self.rest.start(LEFT_OPEN * 1000)
+            if place == "kodi" and pad:
+                # its own panel comes at home, and would lie half behind this one. Once more a little later, for who presses both at once
+                for ms in 0, 400:
+                    later(ms, lambda: self.phase == "open" and places.home_menu_closes())
             stands = bool(self.hold and self.hold.held) and not self.only_card
             black = stands and x11.composited()
             self.clean = app.primaryScreen().grabWindow(0) if stands and (found or black) else None
@@ -786,8 +796,23 @@ def build(app):
                 f.choices, f.minutes, f.chosen = self.sleep.CHOICES, self.timer.left(now()), self.timer.chosen
                 f.ends = self.sleep.ends(time_of_day(time.time() + self.timer.at - now())) if self.timer.at else ""
             self.panel.stay(row)
+            self.fit()
             if self.panel.pill() != self.pill and not self.glide:
                 self.pill = self.panel.pill()
+
+        def fit(self):
+            """a row that comes, or a longer title: all of it still has to end above the hints. It only gets smaller while it is open"""
+            if not self.window.isVisible():
+                return
+            unit = self.area.height() / 1080 * draw.larger(self.panel.page())
+            if unit < self.window.unit - 0.001:
+                self.window.unit = unit
+                wide = int(round(draw.WIDE * unit))
+                # in one step, or a strip at the edge is free until the next frame
+                right = self.area.x() + self.area.width()
+                x = right - int(round(wide * self.slide.part(now())))
+                self.window.setGeometry(x, self.area.y(), wide, self.area.height())
+                self.move()
 
         def close(self, after=None):
             """the game goes on at once, the pads go back when the last button is up. A controls picture goes first,
@@ -899,7 +924,11 @@ def build(app):
                 return
             was = self.panel.page()
             self.fresh()
-            (self.sheet if self.sheet.isVisible() and not self.still else self.window).raise_()
+            # the sleep timer's last minute: the next press is for it, so it has to be seen. Only it, or it would be covered for a moment
+            if self.card.isVisible():
+                self.card.raise_()
+            else:
+                (self.sheet if self.sheet.isVisible() and not self.still else self.window).raise_()
             if self.panel.page() != was:
                 self.window.update()
 
@@ -952,7 +981,7 @@ def build(app):
                     return
                 self.volume.step(what[1])
                 self.fresh()
-                later(80, self.volume.send)
+                later(80, self.louder)
             elif what[0] == "timer":
                 self.timer.set(what[1], now())
                 self.arrange()
@@ -985,6 +1014,12 @@ def build(app):
             elif what.startswith("yes-"):
                 kodi = self.panel.facts.place == "kodi"
                 self.close(lambda: places.power(what[4:], kodi))
+
+        def louder(self):
+            """the last step too, however long the sound server takes for the one before"""
+            self.volume.send()
+            if self.volume.next is not None and self.phase == "open":
+                later(80, self.louder)
 
         def anew(self, rom, since):
             """the game has ended: once more, now with everybody. The menu needs a moment to see the controllers"""

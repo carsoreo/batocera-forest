@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from typing import NamedTuple
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from forest import counts, logo, motion, pads, process, qt, settings, x11
+from forest import counts, gamelist, logo, motion, pads, process, qt, settings, x11
 from forest.menu import ask as ask_menu, setting
 from forest.look import CREAM, LOW, SAVER as ACCENT, WARN
 
@@ -108,6 +108,8 @@ class Game(NamedTuple):
 
 
 STILL = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+# {video: how often it could not be read}: empty, broken or too short. Twice is enough, or a box with nothing else would ask for it all night
+unread = {}
 
 
 def still(path):
@@ -118,11 +120,7 @@ def games(folder, kind="video"):
     """the games of a console's list that have a video and are not hidden. kind "image": its picture, for a box without
     videos"""
     found = []
-    try:
-        rows = ET.parse(folder + "/gamelist.xml").getroot().iter("game")
-    except (OSError, ET.ParseError):
-        return found
-    for g in rows:
+    for g in gamelist.games(folder + "/gamelist.xml"):
         get = lambda what: (g.findtext(what) or "").strip()
         if get(kind) and get("name") and get("hidden") != "true":
             year, sec = get("releasedate")[:4], get("gametime")
@@ -180,7 +178,7 @@ def draw_lots(roms=ROMS, hidden=(), listed=set):
                     if only:
                         some = [g for g in some if os.path.normpath(os.path.join(folder, g.path)) in only]
                     random.shuffle(some)
-                    one = next((g for g in some if os.path.exists(g.video)), None)
+                    one = next((g for g in some if unread.get(g.video, 0) < 2 and os.path.exists(g.video)), None)
                     if one:
                         found = any_ = True
                         yield one
@@ -560,6 +558,8 @@ def look_ahead(lots, into):
         size = measure(game.video)
         if size:
             into.put((game, size))
+        else:
+            unread[game.video] = unread.get(game.video, 0) + 1
     into.put(None)
 
 
@@ -916,7 +916,7 @@ def about_images(QtCore, QtGui, text, room, u):
     room = int(room * u)
     step = LINE * u
     found = []
-    lines = wrap(text, lambda t: m.horizontalAdvance(t) <= room)
+    lines = qt.wrap(text, lambda t: m.horizontalAdvance(t) <= room)
     for half in (0, 0.5):
         im = blank(QtGui, room + 4, step * len(lines) + 4)
         p = pen(QtGui, im, 1)
@@ -984,27 +984,16 @@ def faint(QtGui, image, alpha):
     return im
 
 
-def wrap(text, fits):
-    lines = [""]
-    for word in text.split():
-        longer = (lines[-1] + " " + word).strip()
-        if fits(longer) or not lines[-1]:
-            lines[-1] = longer
-        else:
-            lines.append(word)
-    return lines
-
-
 def even(text, wide, room):
     """the lines of a name, about equally long: not one word left over for the last. wide(text): how long it is"""
-    lines = wrap(text, lambda t: wide(t) <= room)
+    lines = qt.wrap(text, lambda t: wide(t) <= room)
     if len(lines) == 1:
         return lines
     first, colon, rest = text.partition(": ")
     if colon and wide(first + ":") <= room and wide(rest) <= room:
         return [first + ":", rest]
     for less in range(int(max(map(wide, text.split()))), int(room), 8):
-        tight = wrap(text, lambda t: wide(t) <= less)
+        tight = qt.wrap(text, lambda t: wide(t) <= less)
         if len(tight) == len(lines):
             return tight
     return lines

@@ -436,7 +436,7 @@ class Picture(unittest.TestCase):
         """goes on two lines before it is cut off"""
         code = (
             "import sys; sys.path[:0] = [%r, %r]; import close; from forest import qt; qt.offscreen(); from PyQt5 import QtCore, QtGui, QtWidgets; app = QtWidgets.QApplication(['x']); p = QtGui.QPixmap(64, 36)\n"
-            "for name in ('Tetris', 'The Legend of Zelda: The Wind Waker', 'The Legend of the Very Long Name: A Subtitle That Goes On for More Than One Line', 'Name ' * 60, ''): s = close.Scene(QtCore, QtGui, 1920, 1080, p, name, None); print(s.lines.count('\\n') + 1, '\u2026' in s.lines, s.font.pixelSize())"
+            "for name in ('Tetris', 'The Legend of Zelda: The Wind Waker', 'The Legend of the Very Long Name: A Subtitle That Goes On for More Than One Line', 'Name ' * 60, '', 'Donaudampfschifffahrtsgesellschaftskapitän', 'x' * 90): s = close.Scene(QtCore, QtGui, 1920, 1080, p, name, None); print(s.lines.count('\\n') + 1, '\u2026' in s.lines, s.font.pixelSize())"
         ) % (TOP, TOP + "/game-close")
         out = subprocess.run(
             [sys.executable, "-c", code],
@@ -447,7 +447,7 @@ class Picture(unittest.TestCase):
         )
         self.assertEqual(
             out.stdout.split("\n")[:-1],
-            ["1 False 52", "1 False 52", "2 False 44", "2 True 44", "1 False 52"],
+            ["1 False 52", "1 False 52", "2 False 44", "2 True 44", "1 False 52", "1 False 44", "1 True 44"],
             out.stderr,
         )
 

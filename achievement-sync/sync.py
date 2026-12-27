@@ -11,10 +11,9 @@ retroachievements.org. Put it into KEY, one line. Without it nothing is asked. T
 by the fingerprint that the menu's scraper has put into gamelist.xml, or by its name on the consoles whose discs are packed here."""
 
 import http.client, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request
-import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from forest import counts, process
+from forest import counts, gamelist, process
 
 SITE, WHO = (
     "https://retroachievements.org/API/API_%s.php?",
@@ -163,11 +162,7 @@ def known(said):
 def games(console, roms=ROMS):
     """{"snes/Game.sfc": (fingerprint, key of the name)} of the games in the menu's list"""
     found = {}
-    try:
-        rows = ET.parse("%s/%s/gamelist.xml" % (roms, console)).getroot().iter("game")
-    except (OSError, ET.ParseError):
-        return found
-    for g in rows:
+    for g in gamelist.games("%s/%s/gamelist.xml" % (roms, console)):
         if g.findtext("path"):
             found[console + "/" + os.path.basename(g.findtext("path"))] = (
                 (g.findtext("cheevosHash") or "").strip().lower(),

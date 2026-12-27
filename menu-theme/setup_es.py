@@ -156,7 +156,7 @@ def ours_only():
     """away with the pictures that the theme never had"""
     folder = THEME + "/_inc/assets"
     for name in os.listdir(folder) if os.path.isdir(folder) else ():
-        if re.fullmatch(r"forest-[a-z]+\.png(\.new)?", name):
+        if re.fullmatch(r"forest-[a-z-]+\.png(\.new)?", name):
             os.remove(folder + "/" + name)
     shutil.rmtree(THEME + "/_inc/sound/forest", ignore_errors=True)
     font = "resources/ubuntu_condensed.ttf"

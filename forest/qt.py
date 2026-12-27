@@ -48,6 +48,32 @@ def short(metrics, words, room):
     return said if said == words else re.sub(r"[\s,:;.\u00b7-]*\u2026$", "\u2026", said)
 
 
+# scripts that put no spaces between words: Thai and Lao, Japanese and Chinese
+NO_SPACES = re.compile("[\u0e00-\u0eff\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]")
+
+
+def wrap(text, fits):
+    """its lines, broken between words. fits(line): is there room for it? A single word that is too long stays whole, and is cut where it is
+    drawn; but what is written without spaces goes on in the next line, at any letter"""
+    lines = [""]
+    for word in text.split():
+        longer = (lines[-1] + " " + word).strip()
+        if fits(longer):
+            lines[-1] = longer
+            continue
+        if lines[-1]:
+            lines.append("")
+        while len(word) > 1 and not fits(word) and NO_SPACES.search(word):
+            some, more = 1, len(word)
+            while more - some > 1:
+                half = (some + more) // 2
+                some, more = (half, more) if fits(word[:half]) else (some, half)
+            lines[-1:] = [word[:some], ""]
+            word = word[some:]
+        lines[-1] = word
+    return lines
+
+
 def window(click_through=False):
     """a QWidget class to build on: above all others, no frame, no focus, opaque (paint all of it; the box has no
     compositor). click_through: the mouse goes to what is below"""

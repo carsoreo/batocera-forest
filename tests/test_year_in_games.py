@@ -124,6 +124,20 @@ class Log(Box):
         if LINUX:
             self.assertEqual(os.stat(self.d + playlog.PLAYS).st_mode & 0o77, 0, "nobody else reads it")
 
+    def test_the_disk_is_full_for_a_while(self):
+        """one of the saves in between does not work: the evening is there all the same"""
+        real, tried = playlog.write, []
+
+        def write(path, text):
+            if path.endswith(playlog.NOW) and len(tried) < 2:
+                tried.append(path)
+                raise OSError(28, "No space left on device")
+            return real(path, text)
+
+        with mock.patch.object(playlog, "write", write):
+            (one,) = self.watch(3000, *range(5, 3000, 60))
+        self.assertEqual((one["minutes"], len(tried)), (50, 2))
+
     def test_a_game_that_is_left_on(self):
         """an hour is played, and then it stands there for a night"""
         (one,) = self.watch(12 * 3600, *range(5, 3600, 60))

@@ -31,5 +31,15 @@
 
 	<customView name="Tiles" inherits="grid">
 		<gridtile name="selected"><backgroundEdgeColor>2FA866</backgroundEdgeColor></gridtile>
+		<!-- the entry's own picture is there only as large as its tile -->
+		<video name="md_video"><pos>-2 -2</pos></video>
+		<image name="forest-dice" extra="static">
+			<path>./_inc/list.jpg</path>
+			<origin>0 0</origin>
+			<pos>0 0</pos>
+			<size>1 0</size>
+			<linearSmooth>true</linearSmooth>
+			<zIndex>6</zIndex>
+		</image>
 	</customView>
 </theme>

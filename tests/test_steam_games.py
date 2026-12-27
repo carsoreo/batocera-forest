@@ -285,6 +285,13 @@ class Entries(unittest.TestCase):
         self.assertIn("<desc>a &lt; b</desc>", entries.element("/x/G.steam", "G", {"desc": "a < b"}))
 
 
+class LongNames(unittest.TestCase):
+    def test_no_name_is_too_long_for_a_file(self):
+        for name in "\u3042" * 300, "x" * 400, "\U0001f3ae" * 90:
+            file = entries.file_name(name)
+            self.assertTrue(name.startswith(file) and 190 <= len(file.encode()) <= 200, len(file.encode()))
+
+
 @unittest.skipUnless(os.name == "posix", "needs a POSIX shell")
 class GameEnd(unittest.TestCase):
     """game-end.sh looks only when something has changed, on any of the disks"""

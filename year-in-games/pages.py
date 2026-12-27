@@ -618,7 +618,7 @@ class Console(Page):
         k = back((s - 1.1) / 0.35, 2)
         if s > 1.1:
             text = (
-                "%d of your %d games" % (self.n, len(self.y.games))
+                "%s of your %s games" % (format(self.n, ","), format(len(self.y.games), ","))
                 if self.n < len(self.y.games)
                 else many(self.n, "game")
             )

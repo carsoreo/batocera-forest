@@ -21,7 +21,7 @@ sys.path.append(os.path.dirname(BASE))
 import chd
 from forest import kodi
 
-state, nice = chd.state, ["nice", "-n", "19", chd.CHDMAN]
+state, put, nice = chd.state, chd.put, ["nice", "-n", "19", chd.CHDMAN]
 
 
 def setup(system, exts, kind="chd", base=BASE):
@@ -87,18 +87,6 @@ def walk(root, exts):
 
 def discs():
     return sorted(walk(ROMS, EXTS))
-
-
-def put(path, data):
-    """replace a file in one step, so a power cut leaves the old one or the new one"""
-    tmp = path + ".tmp"
-    with open(tmp, "wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    if os.path.exists(path):
-        os.chmod(tmp, os.stat(path).st_mode & 0o777)
-    os.replace(tmp, path)
 
 
 def save(s):
@@ -189,6 +177,8 @@ def one(n):
             os.remove(f)
     psx = SYS == "psx"
     bins, tracks = cue(src) if psx else ([src], [])
+    files = [os.path.relpath(p, ROMS) for p in ([src] + bins if psx else [src])]
+    before = dates(files)
     # the .chd, and a PS1 disc that is unpacked again
     if shutil.disk_usage(ROMS).free < KEEP_FREE * 1e9 + (2 if psx else 1) * sum(map(os.path.getsize, bins)):
         raise Full
@@ -208,19 +198,74 @@ def one(n):
         return "tracks differ: %s / %s" % (tracks[:3], again[:3])
     if got != want:
         return "the bytes differ"
+    if dates(files) != before:
+        return "the original changed meanwhile"
     os.rename(part, ok)
     s = state()
     s[n] = {
-        "files": [os.path.relpath(p, ROMS) for p in ([src] + bins if psx else [src])],
+        "files": files,
+        "dates": before,
         "old": sum(map(os.path.getsize, bins)),
         "chd": os.path.getsize(ok),
         "sha1": want,
         "tracks": len(tracks),
     }
     save(s)
+    made(n)
+
+
+def dates(files):
+    """size and time of each: by them another one is seen"""
+    return [[s.st_size, s.st_mtime_ns] for s in (os.stat(now(f)) for f in files)]
+
+
+def other(v):
+    """is an original not the one that was converted? OSError: a part is missing"""
+    if "dates" in v:
+        return dates(v["files"]) != v["dates"]
+    return sum(os.path.getsize(now(f)) for f in v["files"][len(v["files"]) > 1 :]) != v["old"]
+
+
+def again():
+    """forgets what was converted once and is no more, or it would be passed over for ever: its new file is gone, there is another original
+    now, or one has come back after both steps"""
+    s = state()
+    names = {new(n) for n in discs()}
+    for n, v in list(s.items()):
+        ok, there = stem(n) + EXT + ".ok", [os.path.exists(p) for p in (stem(n) + EXT + ".ok", at(new(n)))]
+        if v.get("deleted"):
+            # with other parts than before, or another ending
+            gone = new(n) in names and not any(there)
+        elif v.get("switched") or v.get("busy"):
+            continue
+        else:
+            try:
+                gone = other(v)
+            except OSError:
+                continue  # a part of it is missing: that is said elsewhere
+            gone = not any(there) or there[0] and gone
+        if gone:
+            log("AGAIN", n, "it is another one than was converted" if any(there) else "what was made of it is gone")
+            if os.path.exists(ok):
+                os.replace(ok, ok + ".old")
+                log("its file is kept until there is a new one:", os.path.basename(ok) + ".old")
+            del s[n]
+            save(s)
+
+
+def made(n):
+    """there is a new one, and the old one goes. Not if that was much larger: then the new original may be a copy that broke off"""
+    ok = stem(n) + EXT + ".ok"
+    if not os.path.exists(ok + ".old"):
+        return
+    if os.path.getsize(ok) < 0.9 * os.path.getsize(ok + ".old"):
+        log("KEPT", os.path.basename(ok) + ".old", "it is larger than the new one: is the new original whole?")
+    else:
+        os.remove(ok + ".old")
 
 
 def convert(limit):
+    again()
     done = 0
     for n in discs():
         if n in state() or os.path.exists(stem(n) + ".chd"):
@@ -310,10 +355,12 @@ def listed(path):
     return p[len(ROMS) + 1 :] if p.startswith(ROMS + "/") else p[2:] if p.startswith("./") else p
 
 
-def cut():
-    """is the game list only half there? The menu writes it in place"""
+def cut(raw=None):
+    """is the game list only half there? The menu writes it in place. raw: what was read of it"""
     path = ROMS + "/gamelist.xml"
-    return os.path.isfile(path) and not open(path, "rb").read().rstrip().endswith(b"</gameList>")
+    if raw is None:
+        raw = open(path, "rb").read() if os.path.isfile(path) else b"</gameList>"
+    return not raw.rstrip().endswith((b"</gameList>", b"<gameList />", b"<gameList/>"))
 
 
 def mentions():
@@ -344,7 +391,7 @@ def gamelist(pairs):
     names = set(swap.values())
     count = 0
     tag = TAG
-    if cut():
+    if cut(raw):
         log("the game list is only half there: not changed; run this again")
         return 0
 
@@ -524,8 +571,9 @@ def switch(only=None):
         elif not all(os.path.exists(now(f)) for f in v["files"]):
             why = "an original is missing"
         elif (
-            any(os.path.getmtime(now(f)) > os.path.getmtime(have[0]) for f in v["files"])
-            or sum(os.path.getsize(now(f)) for f in v["files"][SYS == "psx" :]) != v["old"]
+            other(v)
+            or "dates" not in v
+            and any(os.path.getmtime(now(f)) > os.path.getmtime(have[0]) for f in v["files"])
         ):
             why = "an original changed after it was converted"
         elif any(os.path.exists(at(f)) and os.path.exists(aside(f)) for f in v["files"]):
@@ -712,6 +760,8 @@ def status():
     )
     if cut := [n for n, x in s.items() if x.get("busy")]:
         log("cut half way, run switch or undo again:", len(cut))
+    for f in sorted(walk(ROMS, (".ok.old",))):
+        log("kept, made of an original that was replaced; delete it when the new one is good:", f)
 
 
 def converting():
@@ -745,6 +795,7 @@ if __name__ == "__main__":
     CMD = sys.argv[2]
     setup(sys.argv[1], ".cue" if sys.argv[1] == "psx" else ".iso")
     if CMD != "status":
+        chd.ends_well()
         lock = open(HERE + "/lock", "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

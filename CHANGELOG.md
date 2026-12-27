@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.7.1 (2026-12-27)
+
+- `menu-theme`: what you type in the menu can be read: the search, a new name, the password of the Wi-Fi. It was cream on white
+- `menu-theme`: a thin line at the side of a list shows how far down you are, and goes when you rest. The name on a tile without a logo can be read on a bright picture too
+- `collections`: Surprise Me has a sharp picture of its own over its entry, and the dice on its tile no longer touch the words
+- `quick-panel`: a controller that was awake while another one was set up in the menu could hear nothing in the next game after the panel had been open
+- `quick-panel`: the last step of the volume arrives also when the sound server is slow; the last minute of the sleep timer is seen over an open panel; "Controller 2 can join" also comes when one game follows another at once; with large text nothing runs into the hints
+- `quick-panel`: over Kodi, Kodi's own panel no longer opens behind it. Home alone still opens that one
+- `collections`: a game that you took out of a list stays out after `forest remove` and `forest back` too, and while its list is not chosen. The star that you took from an online game stays away as well
+- `collections`, `game-saver`, `achievement-sync`: one sign that does not belong into a console's list, such as a bare "&", no longer takes the whole console out of the lists, the screensaver and the achievements
+- `collections`: with many thousand games the menu is closed for a shorter time when the lists change
+- `game-saver`: a box on which no video can be used shows the pictures, and does not ask for the videos all night. Descriptions in Japanese, Chinese and Thai go on in the next line
+- `game-start`, `game-close`, `quick-panel`: a very long name is written smaller before it is shortened, and one in Japanese, Chinese or Thai goes on in the next line. Until now some were cut through, in `steam-games` too
+- `steam-games`: a game with a name of more than 200 letters no longer keeps those after it out of the menu
+- `controls-card`: a Wii game with `#` or `=` in its name gets the picture of its own layout
+- Your year in games: all large numbers are written alike, the scales of new and old games no longer stand in their own words, and an evening counts although the disk was full for a while
+- `chd` (PS2): games stay in the collections and keep their entry and their play time when the menu saves its list late; no .iso is deleted when a game begins meanwhile; a full disk no longer cuts settings short; only one copy runs at a time
+- `chd` (PS1, PSP), `rvz`: a disc whose converted file has gone, or that was replaced before the switch, is done again and not passed over for ever
+
 ## 0.7.0 (2026-12-26)
 
 - `quick-panel`: a controller that goes off in a game pauses it, and the panel says whose. It counts only if somebody plays with it, or if it is the last one. `forest set controller_off "play on"` leaves the game alone

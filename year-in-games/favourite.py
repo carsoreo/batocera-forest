@@ -3,6 +3,7 @@ Nothing is said that another play, of which nobody knows, could make false. A fi
 
 import collections
 import datetime
+import re
 import time
 from typing import NamedTuple
 
@@ -149,7 +150,8 @@ def rows(y, g, told=()):
         all_, rest = sum(o.seconds for o in some), sum(o.more for o in some) + elsewhere
         said = facts.part_of(g.seconds, all_, rest)
         if said and 0.15 <= g.seconds / all_ <= 0.95:
-            line = "of your %s time" % words if words else "of all your time"
+            # "of your Legend of Zelda time"
+            line = "of your %s time" % re.sub(r"(?i)^the (?=.)", "", words) if words else "of all your time"
             add("share", worth + 0.1 * g.seconds / all_, said, line, g.seconds / all_)
     second = next((o for o in y.games if not same(o, g)), None)
     if second and y.games[0].key == g.key and not elsewhere and second.seconds and not g.more:
@@ -166,13 +168,13 @@ def rows(y, g, told=()):
     if g.family in genres.LABELS and len(y.games) > 1:
         n = sum(o.family == g.family for o in y.games)
         sure = all(o.family for o in y.games) and not y.missing
-        line = "the only one %s" % year if n == 1 else "one of %d %s" % (n, year)
+        line = "the only one %s" % year if n == 1 else "one of %s %s" % (format(n, ","), year)
         if n > 1 or sure:
             add("kind", 0.38 if n > 1 else 0.44, genres.LABELS[g.family].upper(), line + ", or more" * (not sure))
     # for the box alone, where nothing else is known
     if g.box:
         n = sum(o.box == g.box for o in y.games)
-        line = "one of %d games on it" % n if n > 1 else "where you played it"
+        line = "one of %s games on it" % format(n, ",") if n > 1 else "where you played it"
         add("box", 0.3 if n > 1 else 0.2, g.box.upper(), line)
     # ---- how old, and whose
     old = (y.number if not y.whole else facts.year_of()) - g.born
@@ -180,7 +182,7 @@ def rows(y, g, told=()):
         add("age", 0.42 + min(0.2, old / 150), "%d YEARS" % old, "old, from %d" % g.born)
     if g.maker:
         n = sum(o.maker.lower() == g.maker.lower() for o in y.games)
-        line = "made %d of your games" % n if n > 1 else "made it"
+        line = "made %s of your games" % format(n, ",") if n > 1 else "made it"
         add("age", 0.34 + min(0.24, 0.06 * (n - 1)), clean(g.maker).upper(), line)
     return out
 

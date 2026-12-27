@@ -97,8 +97,24 @@ def pictures(folder, fonts, its=None):
     im = Image.new("RGBA", (4, 100), (0x5F, 0x62, 0x60, 255))
     save(im, folder + "/forest-divider.png")
     save(shade(), folder + "/forest-shade.png")
+    for on in False, True:
+        save(field(on), folder + "/forest-field%s.png" % ("-on" * on))
     # a game without any picture: a plain tile with its name
     save(Image.new("RGB", (336, 184), look.rgb(look.LINE)), folder + "/forest-tile.png")
+
+
+def field(on, side=48, big=4):
+    """where text is typed: the search, a new name, the password of the Wi-Fi. The menu cuts it in nine and stretches the middle. Its own is
+    white, and our letters are cream"""
+    im = Image.new("RGBA", (side * big, side * big), look.rgb(look.BG, 0))
+    ImageDraw.Draw(im).rounded_rectangle(
+        (0, 0, side * big - 1, side * big - 1),
+        radius=8 * big,
+        fill=look.rgb(look.BG, 255),
+        outline=look.rgb(look.SAVER if on else "#5F6260", 255),
+        width=2 * big,
+    )
+    return im.resize((side, side), Image.LANCZOS)
 
 
 def shade(wide=480, high=270):
@@ -382,6 +398,12 @@ def names(text):
         r"(<text name=\"gridtile\">(?:(?!</text>).)*?)<pos>0 0</pos>\s*<size>1 1</size>",
         r"\1<pos>0.06 0.1</pos>\n\t\t<size>0.88 0.8</size>",
     )
+    # a soft dark edge: the name is as pale as a bright picture under it
+    part = swap(
+        part,
+        r"(<text name=\"gridtile\">(?:(?!</text>).)*?)<glowSize>3</glowSize>",
+        r"\1<glowColor>0A0D0B60</glowColor>\n\t\t<glowSize>2</glowSize>",
+    )
     part = swap(
         part,
         r'(<text name="md_name">\s*<pos>-2 -2</pos>\s*</text>)',
@@ -427,6 +449,19 @@ def tiles(text):
         "<imageSource>image</imageSource>",
         "<imageSource>%s</imageSource>\n\t\t\t\t<gameImage>./_inc/assets/forest-tile.png</gameImage>"
         % ("titleshot" if scenes.shown() else "image"),
+    )
+    # two rows are seen, and nothing said that there are more: a thin line at the side, which comes only then
+    part = swap(
+        part,
+        r'(<imagegrid name="gamegrid">(?:(?!</imagegrid>).)*?<animateSelection>true</animateSelection>)',
+        r"\1\n\t\t\t\t<scrollbarAlignment>right</scrollbarAlignment>\n\t\t\t\t<scrollbarColor>5F6260FF</scrollbarColor>"
+        r"\n\t\t\t\t<scrollbarSize>%s</scrollbarSize>\n\t\t\t\t<scrollbarCorner>0.5</scrollbarCorner>" % px(4.02),
+    )
+    # it stands clear of the tiles, which stay as wide as they are
+    part = swap(
+        part,
+        r"<size>0\.895833333333333 (0\.34\d+)</size>",
+        r"<size>%s \1</size>\n\t\t\t\t<padding>0 0 %s 0</padding>" % (px(1720 + 14), px(14)),
     )
     # the logo stands out on a bright scene; the ring and the darker others say which one it is
     part = swap(part, r'(<gridtile name="selected">\s*<padding>4 4</padding>\s*<imageColor>)ffffffff', r"\g<1>D2D2D2FF")
@@ -480,6 +515,12 @@ def theme(text):
             r"<color>FFFFFF90</color>(\s*)<activityColor>FFFFFF</activityColor>(\s*)<hotkeyColor>DEEC00</hotkeyColor>",
             r"<color>FFFFFF00</color>\1<activityColor>FFFFFF00</activityColor>\2<hotkeyColor>FFFFFF00</hotkeyColor>",
         )
+    text = swap(
+        text,
+        r'(<menuBackground name="menubg">(?:(?!</menuBackground>).)*</menuBackground>)',
+        r'\1\n\n\t<menuTextEdit name="menutextedit">\n\t\t<inactive>./_inc/assets/forest-field.png</inactive>\n'
+        r"\t\t<active>./_inc/assets/forest-field-on.png</active>\n\t</menuTextEdit>",
+    )
     if BIG > 1:
         text = re.sub(
             r"(<menu(?:TextSmall|Text|Group) name=(?:(?!</menu).)*?<fontSize>)([\d.]+)",

@@ -1002,7 +1002,7 @@ def kind_of(y):
     elif y.seconds and len(y.games) >= 3 and pocket >= 0.6 * most_time:
         name, line = "Pocket Player", "Small screens, big games"
     elif len(y.games) >= 8 and each < 1800:
-        name, line = "The Taster", "%d games, a bite of each" % len(y.games)
+        name, line = "The Taster", "%s games, a bite of each" % format(len(y.games), ",")
     elif len(ages) >= 3 and middle <= 1996:
         name, line = "Time Traveler", "Stuck in %d, on purpose" % middle
     elif len(dated) >= 8 and free >= 0.7:

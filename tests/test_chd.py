@@ -381,6 +381,156 @@ class ChdTests(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(games)), ["Other.chd", "Tony's & Pal.chd", "gamelist.xml"])
         self.assertIn("./Tony&apos;s &amp; Pal.chd<", read(games + "/gamelist.xml"))
 
+    def test_ps2_in_the_lists_as_the_menu_writes_them(self):
+        """a collection has ./roms/ps2/..., batocera.conf a byte that is no UTF-8, and the menu saves its list late"""
+        games = self.two()
+        best = self.put(
+            os.path.dirname(self.best) + "/custom-Best of PS2.cfg",
+            "./roms/ps2/Other.iso\n%s/Tony's & Pal.iso\n" % games,
+        )
+        conf = b'# Pok\xe9mon\nps2["Other.iso"].ratio=16/9\n'
+        self.put(self.conf, conf)
+        old = read(games + "/gamelist.xml", None)
+
+        def late():
+            time.sleep(0.1)
+            self.put(games + "/gamelist.xml", old)
+
+        Menu.late = late
+        self.ps2("switch")
+        self.assertEqual(read(best), "./roms/ps2/Other.chd\n%s/Tony's & Pal.chd\n" % games)
+        self.assertEqual(read(self.conf, None), conf.replace(b".iso", b".chd"))
+        self.assertEqual(sorted(os.listdir(games)), ["Other.chd", "Tony's & Pal.chd", "gamelist.xml"])
+        text = read(games + "/gamelist.xml")
+        self.assertNotIn(".iso", text)
+        self.assertEqual(text.count("<game>"), old.count(b"<game>"))
+        # the menu writes the old names once more, when all is done: the entries keep what they know
+        self.put(games + "/gamelist.xml", old)
+        self.ps2("tidy")
+        self.assertEqual(read(games + "/gamelist.xml"), text)
+        self.put(games + "/gamelist.xml", old[: len(old) // 2])
+        self.ps2("tidy")
+        self.assertEqual(read(games + "/gamelist.xml", None), old[: len(old) // 2], "half of it is there")
+
+    def test_ps2_what_the_menu_knows_better(self):
+        """it writes an old entry back with a game that was played since: the larger numbers stay"""
+        games = self.two()
+        self.ps2("switch")
+        one = "\t<game>\n\t\t<path>./Other.%s</path>\n%s\t</game>\n"
+        new = one % (
+            "chd",
+            "\t\t<name>Other &amp; Co</name>\n\t\t<playcount>9</playcount>\n\t\t<gametime>800</gametime>\n",
+        )
+        old = one % (
+            "iso",
+            "\t\t<playcount>10</playcount>\n\t\t<gametime>90</gametime>\n\t\t<lastplayed>20261227T090000</lastplayed>\n",
+        )
+        folder = "\t<folder>\n\t\t<path>./Other.iso</path>\n\t</folder>\n"
+        for text in (
+            new + old,
+            old + new,
+            (new + old).replace("\n", "\r\n"),
+            new.replace("<playcount>9</playcount>", "<playcount />") + folder + old.replace("<game>", '<game id="3">'),
+        ):
+            self.put(games + "/gamelist.xml", "<gameList>\n" + text + "</gameList>\n")
+            self.assertIn("1 old entries", self.ps2("tidy"))
+            (game,) = ET.parse(games + "/gamelist.xml").getroot().iter("game")
+            self.assertEqual(
+                {e.tag: e.text for e in game},
+                {
+                    "path": "./Other.chd",
+                    "name": "Other & Co",
+                    "playcount": "10",
+                    "gametime": "800",
+                    "lastplayed": "20261227T090000",
+                },
+            )
+
+    def test_ps2_lists_from_windows(self):
+        self.two()
+        best = self.put(
+            os.path.dirname(self.best) + "/custom-PS2.cfg", "./roms/ps2/Other.iso\r\n./roms/ps2/Tony's & Pal.iso"
+        )
+        self.ps2("switch")
+        self.assertEqual(read(best, None), b"./roms/ps2/Other.chd\r\n./roms/ps2/Tony's & Pal.chd")
+
+    def test_ps2_a_game_begins_meanwhile(self):
+        """after the first reload nothing changes; after the second the originals stay, for the game may be one of them"""
+        games = self.two()
+        text = read(games + "/gamelist.xml")
+        begins = (
+            "import urllib.request as r;n=[0];_u=r.urlopen\ndef u(q,**k):\n    a=_u(q,**k); n[0]+='reload' in q\n"
+            "    if 'running' in q and n[0]>=%d: raise OSError\n    return a\nr.urlopen=u"
+        )
+        self.assertIn("nothing changed", self.ps2("switch", begins % 1))
+        self.assertEqual(read(games + "/gamelist.xml"), text)
+        self.assertTrue(os.path.exists(games + "/Other.chd.ok"))
+        self.assertIn("the .iso files are kept", self.ps2("switch", begins % 2))
+        self.assertTrue(os.path.exists(games + "/Other.iso"))
+        # it was one of these, and the menu wrote it down under its old name
+        text = read(games + "/gamelist.xml")
+        self.put(
+            games + "/gamelist.xml",
+            text.replace("</gameList>", "<game><path>./Other.iso</path><playcount>5</playcount></game>\n</gameList>"),
+        )
+        self.ps2("switch")
+        self.assertEqual(sorted(os.listdir(games)), ["Other.chd", "Tony's & Pal.chd", "gamelist.xml"])
+        found = [(g.findtext("path"), g.findtext("playcount")) for g in ET.parse(games + "/gamelist.xml").getroot()]
+        self.assertEqual(found, [("./Tony's & Pal.chd", None), ("./Other.chd", "5")])
+
+    def test_ps2_when_the_list_is_half_written(self):
+        games = self.two()
+        half = read(games + "/gamelist.xml", None)[:-20]
+        self.put(games + "/gamelist.xml", half)
+        self.assertIn("nothing changed", self.ps2("switch"))
+        self.assertEqual(read(games + "/gamelist.xml", None), half)
+        self.assertTrue(os.path.exists(games + "/Other.iso"))
+
+    def test_converted_once_and_gone(self):
+        """what was made of a disc is gone, or it is another disc by now: it is done again, and not passed over for ever"""
+        ok, src = self.psp + "/Beta [b].chd.ok", self.psp + "/Beta [b].iso"
+        self.run_it("convert", "psp")
+        self.assertTrue(os.path.exists(ok))
+        os.remove(ok)
+        self.assertIn("AGAIN Beta [b].iso", self.run_it("convert", "psp"))
+        self.assertTrue(os.path.exists(ok))
+        self.put(src, b"a patch" * 1234)
+        # the checked one stays until there is another
+        self.assertIn("AGAIN Beta [b].iso", self.run_it("convert", "psp", "import chd; chd.quiet=lambda c: (1, 'no')"))
+        self.assertTrue(os.path.exists(ok + ".old") and not os.path.exists(ok))
+        self.run_it("convert", "psp")
+        self.assertTrue(os.path.exists(ok) and not os.path.exists(ok + ".old"))
+        # as large as before, and from a day that has not come yet: once is enough
+        self.put(src, b"a match" * 1234)
+        os.utime(src, (time.time() + 99999,) * 2)
+        self.assertIn("AGAIN Beta [b].iso", self.run_it("convert", "psp"))
+        self.assertNotIn("AGAIN", self.run_it("convert", "psp"))
+        # one that broke off is converted without a complaint
+        whole = read(src, None)
+        os.truncate(src, 99)
+        self.assertIn("KEPT Beta [b].chd.ok.old", self.run_it("convert", "psp"))
+        self.assertIn("kept, made of an original that was replaced", self.run_it("status", "psp"))
+        os.remove(ok + ".old")
+        self.put(src, whole)
+        self.run_it("convert", "psp")
+        self.run_it("switch", "psp")
+        self.assertTrue(os.path.exists(self.psp + "/Beta [b].chd"))
+        self.assertNotIn("AGAIN", self.run_it("convert", "psp"))
+        self.run_it("delete", "psp")
+        # a new file with the name of one that was done long ago
+        os.remove(self.psp + "/Beta [b].chd")
+        self.put(src, b"the same name" * 999)
+        self.assertIn("AGAIN Beta [b].iso", self.run_it("convert", "psp"))
+        self.assertTrue(os.path.exists(ok))
+
+    def test_a_disc_that_comes_back_in_other_parts(self):
+        for step in "convert", "switch", "delete":
+            self.run_it(step)
+        os.remove(self.psx + "/" + TONY + ".chd")
+        self.cue(TONY, [(TONY + " (Track 1).bin", "MODE2/2352")], 7)
+        self.assertIn("AGAIN " + TONY, self.run_it("convert"))
+        self.assertTrue(os.path.exists(self.psx + "/" + TONY + ".chd.ok"))
+
     def test_a_ps2_iso_that_was_replaced_is_kept(self):
         """after convert, and in the moment before it would go"""
         games = self.two()

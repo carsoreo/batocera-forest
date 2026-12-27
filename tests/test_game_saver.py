@@ -1,4 +1,4 @@
-import itertools, json, os, queue, re, subprocess, sys, tempfile, time, unittest
+import itertools, json, os, queue, re, shutil, subprocess, sys, tempfile, time, unittest
 from unittest import mock
 
 TOP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -336,6 +336,41 @@ class Place(unittest.TestCase):
         q = queue.Queue()
         s.look_ahead(iter([GAME, GAME._replace(video="bad"), GAME._replace(name="B")]), q)
         self.assertEqual([q.get()[0].name, q.get()[0].name, q.get()], ["A", "B", None])
+
+    def test_only_videos_that_cannot_be_read(self):
+        """empty, broken or too short: then the pictures, and not the same question all night"""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        os.mkdir(d + "/nes")
+        for name in "a.mp4", "a.png":
+            open("%s/nes/%s" % (d, name), "w").close()
+        with open(d + "/nes/gamelist.xml", "w") as f:
+            f.write(
+                "<gameList><game><path>./A.nes</path><name>A</name><video>./a.mp4</video><image>./a.png</image></game></gameList>"
+            )
+        asked = []
+        old = s.measure
+        self.addCleanup(setattr, s, "measure", old)
+        self.addCleanup(s.unread.clear)
+        s.measure = lambda path: (asked.append(path), None if path.endswith(".mp4") else (4, 3, 30))[1]
+        q = queue.Queue()
+        s.look_ahead(itertools.islice(s.draw_lots(d), 6), q)
+        self.assertEqual([os.path.basename(p) for p in asked], ["a.mp4"] * 2 + ["a.png"] * 4)
+        self.assertTrue(q.get()[0].video.endswith("a.png"))
+
+    def test_a_text_without_spaces(self):
+        """Japanese and Chinese have none: it goes on in the next line, at any letter"""
+        fits = lambda n: lambda t: len(t) <= n
+        wrap = s.qt.wrap
+        self.assertEqual(wrap("\u3042" * 30, fits(13)), ["\u3042" * 13, "\u3042" * 13, "\u3042" * 4])
+        self.assertEqual(
+            wrap("Zelda \u3042\u3044\u3046\u3048\u304a", fits(3)), ["Zelda", "\u3042\u3044\u3046", "\u3048\u304a"]
+        )
+        self.assertEqual(
+            wrap("a verylongwordindeed b", fits(8)), ["a", "verylongwordindeed", "b"], "a word stays whole"
+        )
+        self.assertEqual(wrap("one two three", fits(7)), ["one two", "three"])
+        self.assertEqual((wrap("", fits(3)), wrap("\u3042\u3044", fits(0))), ([""], ["\u3042", "\u3044"]))
 
     def test_how_long_the_start_page_stays(self):
         def stays(*looks):

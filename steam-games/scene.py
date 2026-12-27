@@ -66,7 +66,8 @@ class Scene:
         if self.logo.isNull():
             p.setFont(qt.font(int(96 * u), bold=True))
             p.setPen(Gui.QColor(look.CREAM))
-            p.drawText(R(0, h * 0.36, w, 160 * u), int(Qt.AlignCenter), self.name)
+            name = qt.short(p.fontMetrics(), self.name, int(w * 0.9))
+            p.drawText(R(0, h * 0.36, w, 160 * u), int(Qt.AlignCenter), name)
         else:
             size = self.logo.size().scaled(int(1000 * u), int(430 * u), Qt.KeepAspectRatio)
             p.drawPixmap(

@@ -537,6 +537,18 @@ class RvzTests(unittest.TestCase):
         self.assertIn("changed meanwhile", self.run_it("convert", DOOR, before=change))
         self.assertEqual(self.originals((".ok",)), [])
 
+    def test_converted_once_and_gone(self):
+        """what was made of a disc is gone: it is done again, and not passed over for ever"""
+        ok = self.cube + "/" + DOOR[:-4] + ".rvz.ok"
+        self.run_it("convert", DOOR)
+        self.assertNotIn("AGAIN", self.run_it("convert", DOOR))
+        os.remove(ok)
+        self.assertIn("AGAIN " + DOOR, self.run_it("convert", DOOR))
+        self.assertTrue(os.path.exists(ok))
+        os.remove(ok)
+        self.assertIn("AGAIN " + DOOR, self.run_it("all", DOOR))
+        self.assertTrue(os.path.exists(ok[:-3]) and not os.path.exists(self.cube + "/" + DOOR))
+
     def test_two_discs_of_one_name(self):
         self.put(self.cube + "/" + DOOR[:-4] + ".iso", disc(120))
         self.put(self.cube + "/Cube.rvz", b"mine")

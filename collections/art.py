@@ -15,6 +15,7 @@ from forest import accent, look
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H, K = 1480, 1080, 2  # the theme's size of a background; drawn at twice that
+LIST = 620  # as high is the picture over a list's tiles
 # always green: paint.py gives them the colour that was chosen
 BACK, CARD, LINE, GREEN, RING, CREAM = (
     look.rgb(c) for c in (look.BG, look.PANEL, look.LINE, accent.ROLES["area"], accent.ROLES["ring"], look.CREAM)
@@ -191,8 +192,20 @@ def surprise():
 def tile():
     """the same dice at the sides: the menu writes the name over the middle, and shows the middle only"""
     im = ground(1280 * K, 720 * K, 640 * K, 360 * K, 0.9)
-    turned(im, die(400 * K, GREEN, RING, CREAM, 5), 60 * K, 235 * K, 14)
-    turned(im, die(360 * K, mix(CARD, LINE, 0.95), mix(LINE, CREAM, 0.35), CREAM, 6), 1235 * K, 500 * K, -17)
+    turned(im, die(360 * K, GREEN, RING, CREAM, 5), 5 * K, 130 * K, 14)
+    turned(im, die(330 * K, mix(CARD, LINE, 0.95), mix(LINE, CREAM, 0.35), CREAM, 6), 1290 * K, 610 * K, -17)
+    return im
+
+
+def beside():
+    """the dice over the one entry of the list: beside its name, clear of the logos in the corners. The menu has the
+    entry's own picture only as large as the tile, and blown up over the whole width it shows its pixels"""
+    im = ground(1920 * K, LIST * K, 960 * K, 160 * K, 0.6)
+    grey, rim = mix(CARD, LINE, 0.95), mix(LINE, CREAM, 0.35)
+    turned(im, die(190 * K, GREEN, RING, CREAM, 5), 500 * K, 178 * K, 14)
+    turned(im, die(64 * K, grey, rim, CREAM, 2), 392 * K, 330 * K, -21)
+    turned(im, die(176 * K, grey, rim, CREAM, 6), 1424 * K, 190 * K, -17)
+    turned(im, die(58 * K, grey, rim, CREAM, 3), 1560 * K, 318 * K, 24)
     return im
 
 
@@ -795,6 +808,9 @@ def main(font_path):
         for f in ("syslogo.svg", "mainlogo.svg"):
             with open(os.path.join(folder, f), "w", encoding="utf-8", newline="\n") as out:
                 out.write(logo(font_path, f == "mainlogo.svg"))
+    beside().convert("RGB").resize((1920, LIST), Image.LANCZOS).save(
+        os.path.join(HERE, "theme", "Surprise Me", "_inc", "list.jpg"), quality=88, optimize=True
+    )
     # the menu's own lists, in the same lettering
     for name, logo in (
         ("auto-lastplayed", logo_playing),

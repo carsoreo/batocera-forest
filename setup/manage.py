@@ -85,7 +85,7 @@ MORE = {
     "collections": More(
         "Lists: Continue Playing, Party Games, Guitar, Surprise Me",
         makes=(SYS + "/collections/painted.json",),
-        yours=(SYS + "/collections/party-own.json",),
+        yours=(SYS + "/collections/party-own.json", SYS + "/collections/taken-out.json"),
         wants='Surprise Me, and most of Party Games, come from your own lists named "Best of ...", else from your favourites or what is rated well',
     ),
     "unlocked": More(
